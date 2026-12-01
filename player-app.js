@@ -35,7 +35,7 @@ import {isRecentUpload, formatLibraryTimestamp, RECENT_UPLOAD_MS} from './castle
     if(sort==='sequence')return a.category===b.category?a.sequence-b.sequence:a.category==='letter'?-1:1;
     return (Date.parse(a.fileTimestamp)-Date.parse(b.fileTimestamp))*(sort==='newest'?-1:1) || a.id.localeCompare(b.id);
   });
-  const ready = () => !!current && audio.readyState>0 && audio.currentSrc === new URL(current.audio,location.href).href;
+  const ready = () => !!current && audio.readyState>0 && audio.currentSrc === new URL(current.audio,document.baseURI).href;
   const playbackPosition = () => pendingSeek !== null ? pendingSeek : ready() ? audio.currentTime : position;
   const duration = () => ready() && Number.isFinite(audio.duration) ? audio.duration : current?.duration || 0;
   function persist() {
