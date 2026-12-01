@@ -1,9 +1,9 @@
 import {showDialog} from './castle-dialogs.js?v=castle-26';
-import {clockState} from './castle-clock.js?v=castle-26';
-import {BOOKS,SPREADS,startOfBook} from './castle-book-stories.js?v=castle-26';
+import {clockState} from './castle-clock.js?v=castle-27-solo';
+import {BOOKS,SPREADS,startOfBook} from './castle-book-stories.js?v=castle-27-solo';
 
 const card=document.getElementById('album-art'),sheet=document.getElementById('book-library');
-const storageKey='castle-book-reading-v1';
+const storageKey='castle-book-reading-solo-v2';
 let saved={selected:BOOKS[0].id,positions:{}};
 try{const value=JSON.parse(localStorage.getItem(storageKey));if(value&&BOOKS.some(b=>b.id===value.selected)){saved.selected=value.selected;saved.positions=value.positions||{};}}catch{}
 const savedPage=id=>{const b=BOOKS.find(b=>b.id===id),p=Number(saved.positions[id]);return Number.isInteger(p)?Math.max(0,Math.min(b.pages.length-1,p)):0;};
@@ -11,16 +11,21 @@ let bedtime=clockState().isBedtime;
 export const initialChapter=startOfBook(saved.selected);
 let index=initialChapter;
 const pageButtons=document.getElementById('book-page-dots');
-for(let i=0;i<4;i++){
-  const button=document.createElement('button');button.type='button';button.dataset.page=String(i);button.setAttribute('aria-label',`第${i+1}页`);
-  button.addEventListener('click',()=>request(startOfBook(SPREADS[index].bookId)+i));pageButtons.append(button);
+let paginationBook=null;
+function renderPages(book){
+  if(paginationBook===book.id)return;
+  paginationBook=book.id;pageButtons.replaceChildren();
+  for(let i=0;i<book.pages.length;i++){
+    const button=document.createElement('button');button.type='button';button.dataset.page=String(i);button.setAttribute('aria-label',`第${i+1}幕`);
+    button.addEventListener('click',()=>request(startOfBook(book.id)+i));pageButtons.append(button);
+  }
 }
 const covers=document.getElementById('book-library-list');
 for(const [i,book] of BOOKS.entries()){
   const entry=document.createElement('div');entry.className='story-cover-entry';
   const button=document.createElement('button');button.className=`story-cover tone-${book.tone}`;button.type='button';button.dataset.book=book.id;
   const illustration=document.createElement('span');illustration.className='story-cover-art';
-  const image=document.createElement('img');image.src=`assets/storybook/cover-${book.id}.webp`;image.alt='';image.loading='lazy';illustration.append(image);
+  const image=document.createElement('img');image.src=`assets/storybook/solo/cover-${book.id}.webp`;image.alt='';image.loading='lazy';illustration.append(image);
   const number=document.createElement('span');number.className='story-cover-number';number.textContent=String(i+1).padStart(2,'0');illustration.append(number);
   const title=document.createElement('strong');title.textContent=book.title;
   const summary=document.createElement('span');summary.className='story-cover-summary';summary.textContent=book.summary;
@@ -44,6 +49,7 @@ function renderLibrary(){
 }
 function renderChapter(next,{remember=true}={}){
   index=next;const page=SPREADS[index],book=BOOKS[page.bookIndex],isEnd=page.pageIndex===book.pages.length-1;
+  renderPages(book);
   card.dataset.chapter=String(index);card.dataset.book=book.id;
   card.dataset.night=String(document.documentElement.dataset.theme==='dark'||bedtime||page.night===true);
   document.getElementById('book-current-title').textContent=book.title;
@@ -56,7 +62,7 @@ function renderChapter(next,{remember=true}={}){
   document.getElementById('book-previous').disabled=page.pageIndex===0;
   document.getElementById('book-next').disabled=isEnd;
   const end=document.getElementById('book-ending');end.hidden=!isEnd;
-  const image=document.getElementById('book-fallback-art');image.src=`assets/storybook/spread-${index}.webp`;image.alt=`${book.title}：${page.title}`;
+  const image=document.getElementById('book-fallback-art');image.src=`assets/storybook/solo/spread-${index}.webp`;image.alt=`${book.title}：${page.title}`;
   const copy=document.querySelector('.book-chapter-copy');copy.classList.remove('changing');requestAnimationFrame(()=>copy.classList.add('changing'));
   saved.selected=book.id;if(remember)saved.positions[book.id]=page.pageIndex;try{localStorage.setItem(storageKey,JSON.stringify(saved));}catch{}
   renderLibrary();

@@ -1,7 +1,7 @@
 import * as THREE from './vendor/three.module.js';
-import {initialChapter} from './castle-book-ui.js?v=castle-26';
-import {BOOKS,SPREADS} from './castle-book-stories.js?v=castle-26';
-import {createStoryScene} from './castle-book-scenes.js?v=castle-26';
+import {initialChapter} from './castle-book-ui.js?v=castle-27-solo';
+import {BOOKS,SPREADS} from './castle-book-stories.js?v=castle-27-solo';
+import {createStoryScene} from './castle-book-scenes.js?v=castle-27-solo';
 const canvas=document.querySelector('#book-canvas'),host=document.querySelector('#book-stage'),card=document.querySelector('#album-art');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 let renderer;
@@ -13,6 +13,7 @@ function fallback(){canvas.hidden=true;document.querySelector('#book-fallback').
 function announce(index){window.dispatchEvent(new CustomEvent('book-chapter',{detail:{index}}));}
 if(!renderer){
  window.addEventListener('book-request',fallbackRequest);
+ window.castleStorybook={get state(){return{chapter:current,bookId:SPREADS[current].bookId,page:SPREADS[current].pageIndex,pageCount:BOOKS[SPREADS[current].bookIndex].pages.length,bookCount:BOOKS.length,busy:false,renderer:'fallback',actors:['princess','castle']};}};
 }else{
 try{
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();fallback();});
@@ -41,7 +42,7 @@ function pageTexture(index,side){
  const edge=g.createLinearGradient(side?0:768,0,side?90:678,0);edge.addColorStop(0,'rgba(99,69,39,.18)');edge.addColorStop(1,'rgba(100,70,40,0)');g.fillStyle=edge;g.fillRect(0,0,768,1024);
  g.strokeStyle='#b8996355';g.lineWidth=1.4;g.strokeRect(45,45,678,930);g.strokeStyle='#c1a36b40';g.strokeRect(53,53,662,914);
  g.fillStyle='#a78b5d';g.textAlign=side?'right':'left';g.font='20px Georgia';g.fillText(String(SPREADS[index].pageIndex*2+side+1).padStart(2,'0'),side?704:63,942);
- g.font='12px Georgia';g.textAlign='center';g.fillStyle='#b09b74';g.fillText(side?'A LITTLE CASTLE, JUST FOR YOU':'LITTLE MOMENTS, TOGETHER',384,940);
+ g.font='12px Georgia';g.textAlign='center';g.fillStyle='#b09b74';g.fillText(side?'A LITTLE CASTLE, JUST FOR YOU':'HER LITTLE EVERYDAY ADVENTURES',384,940);
  // Quiet botanical corner engraving, rather than an ornamental UI border.
  for(const [ox,oy,sx,sy] of [[82,100,1,1],[685,880,-1,-1]]){g.save();g.translate(ox,oy);g.scale(sx,sy);g.strokeStyle='#b6986266';g.lineWidth=1.2;g.beginPath();g.moveTo(0,0);g.quadraticCurveTo(28,32,14,90);g.stroke();for(let k=0;k<5;k++){g.beginPath();g.ellipse(13+k*1.3,14+k*14,5,11,k%2?.7:-.6,0,Math.PI*2);g.stroke();}g.restore();}
  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t;
@@ -92,14 +93,12 @@ function cakeCastle(parent,x,z,scale=1){
 }
 const loader=new THREE.TextureLoader();
 const princessTexture=await loader.loadAsync('./assets/storybook/princess.svg');princessTexture.colorSpace=THREE.SRGBColorSpace;princessTexture.anisotropy=4;
-const hugTexture=await loader.loadAsync('./assets/storybook/princess-hug.svg');hugTexture.colorSpace=THREE.SRGBColorSpace;hugTexture.anisotropy=4;
-const catTexture=await loader.loadAsync('./assets/storybook/cat.svg');catTexture.colorSpace=THREE.SRGBColorSpace;catTexture.anisotropy=4;
 const alphaMasks=new Map();
-for(const t of [princessTexture,hugTexture,catTexture]){const c=document.createElement('canvas');c.width=256;c.height=256;c.getContext('2d').drawImage(t.image,0,0,256,256);alphaMasks.set(t,c.getContext('2d').getImageData(0,0,256,256).data);}
-function puppet(parent,actor,x,z,h){const p=popup(parent,x,z);const texture=actor==='cat'?catTexture:SPREADS[parent.userData.chapter].scene==='hug'?hugTexture:princessTexture;const ratio=actor==='cat'?460/590:460/700;const mat=paper('#fff9e9',{map:texture,transparent:true,alphaTest:.45,side:THREE.DoubleSide});
+for(const t of [princessTexture]){const c=document.createElement('canvas');c.width=256;c.height=256;c.getContext('2d').drawImage(t.image,0,0,256,256);alphaMasks.set(t,c.getContext('2d').getImageData(0,0,256,256).data);}
+function puppet(parent,x,z,h){const p=popup(parent,x,z),texture=princessTexture,ratio=460/700;const mat=paper('#fff9e9',{map:texture,transparent:true,alphaTest:.45,side:THREE.DoubleSide});
  const sprite=mesh(new THREE.PlaneGeometry(h*ratio,h),mat,p,0,h/2,.06);sprite.receiveShadow=false;
  const back=mesh(new THREE.PlaneGeometry(h*ratio,h),paper('#d5bc90',{map:texture,transparent:true,alphaTest:.45,side:THREE.DoubleSide}),p,.012,h/2,-.012);back.receiveShadow=false;
- p.rotation.y=.04;p.userData.actor=actor;paperBrace(p,h*.55,.34);p.userData.sprite=sprite;return p;
+ p.rotation.y=.04;p.userData.actor='princess';paperBrace(p,h*.55,.34);p.userData.sprite=sprite;return p;
 }
 function sun(parent,night){const p=popup(parent,-2.45,-1.65);p.userData.decor=true;const s=new THREE.Shape();
  if(night){s.absarc(0,2.85,.49,.55,Math.PI*2-.3,false);s.bezierCurveTo(.07,2.37,-.37,2.9,.42,3.13);const m=cut(s,colors.gold,p,0,0,-.1);m.material=paper('#d3b16c',{emissive:'#b88f40',emissiveIntensity:.12});}
@@ -107,38 +106,33 @@ function sun(parent,night){const p=popup(parent,-2.45,-1.65);p.userData.decor=tr
  // A narrow paper stem makes the sun a physical part of the spread.
  cut(rectShape(.036,2.8,.005),colors.ivory,p,0,0,-.135,.02);return p;
 }
-const spreads=[];
+const spreads=[],spreadUse=[];
 function buildSpread(i){
- const page=SPREADS[i],kind=page.scene,original=['castle','star','hug','goodnight'].includes(kind);
+ const page=SPREADS[i],kind=page.scene;
  const g=new THREE.Group();book.add(g);g.visible=i===current;g.userData.chapter=i;const popups=[];
- hill(g,-.2,-1.8,7.3,1.02,kind==='goodnight'?colors.darkSage:colors.sage);
+ hill(g,-.2,-1.8,7.3,1.02,page.night?colors.darkSage:colors.sage);
  hill(g,1.6,-1.33,4.1,.64,colors.blush);hill(g,-2.3,-1.11,2.2,.56,colors.darkSage);
  const sky=sun(g,false),moon=sun(g,true);moon.visible=false;const cloud=popup(g,1.5,-1.8);addCloud(cloud,0,2.5,0,.65);addCloud(cloud,1.05,2.15,-.03,.36);cloud.userData.decor=true;
- const castle=cakeCastle(g,original?(kind==='star'?-2.1:-1.65):-2.25,-.87,original?(kind==='star'?.70:.89):.67);
- const princess=puppet(g,'princess',kind==='hug'?1.22:.86,.55,2.55);
- const cat=puppet(g,'cat',kind==='hug'?1.0:2.25,kind==='hug'?1.1:1.08,kind==='hug'?1.12:1.5);
- if(kind==='hug'){cat.position.y=1.05;cat.rotation.z=-.4;cat.userData.held=true;princess.rotation.z=-.06;
-  const skin=paper('#edc7a4');
-  const left=new THREE.Shape();left.moveTo(-.27,1.43);left.bezierCurveTo(-.5,1.2,-.4,1.02,-.13,.98);left.quadraticCurveTo(.01,1.0,-.04,1.11);left.bezierCurveTo(-.28,1.15,-.3,1.21,-.16,1.36);left.closePath();cut(left,colors.white,princess,0,0,.69,.025);const l=cut(left,skin,princess,0,.02,.72,.016);l.scale.set(.86,.97,1);
-  const right=new THREE.Shape();right.moveTo(.26,1.43);right.bezierCurveTo(.54,1.19,.29,.89,-.14,1.02);right.quadraticCurveTo(-.2,1.1,-.11,1.15);right.bezierCurveTo(.14,1.08,.28,1.22,.17,1.36);right.closePath();cut(right,colors.white,princess,0,0,.74,.026);const r=cut(right,skin,princess,0,.02,.77,.016);r.scale.set(.88,.97,1);
- }
- if(kind==='star'){cat.position.x=1.8;cat.position.y=.6;cat.rotation.z=-.15;princess.rotation.z=.1;}
- if(kind==='goodnight'){princess.position.x=.7;princess.rotation.z=.07;cat.position.x=1.6;cat.rotation.z=-.14;}
+ const castle=cakeCastle(g,-2.1,-.87,.78);
+ const princess=puppet(g,.9,.55,2.65);
  // Broad cream path visibly crosses the central fold.
  const path=shape([[-3,.2],[-2.8,.3],[-.7,.1],[.1,-.1],[1.1,-1.4],[1.4,-2],[2.1,-2],[1.7,-.8],[.7,.35],[-.6,.65]]);const pathmesh=cut(path,colors.white,g,0,.353,0,.008);pathmesh.rotation.x=-Math.PI/2;pathmesh.castShadow=false;
  const plants=[];for(const [x,z,h] of [[-3.3,.6,.85],[-2.9,.95,.7],[3.4,.4,.83],[3.05,.9,.66],[-3.4,-.2,.55]])plants.push(plant(g,x,z,h));
- for(const [x,z] of [[-2.4,1.5],[-2.15,1.6],[2.9,1.45]])flower(g,x,z,kind==='goodnight'?colors.ivory:colors.pink);
- const star=addStar(popup(g,.35,-.25),0,2.7,.02,kind==='star'?.32:.15);star.parent.visible=kind==='star';star.userData.floating=true;
- const stars=[];for(const [x,y,z,r] of [[-1.1,2.9,-1.7,.12],[1.5,3.2,-1.8,.12],[2.7,2.9,-1.4,.09]]){const p=popup(g,x,z);addStar(p,0,y,0,r);p.visible=kind==='goodnight'||kind==='star';p.userData.star=true;stars.push(p);}
- // Tiny paper envelope and lantern are quiet, discoverable details.
- const envelope=popup(g,-2.9,1.58);cut(rectShape(.48,.32,.015),colors.white,envelope);line([[-.24,.32,.06],[0,.13,.06],[.24,.32,.06]],colors.gold,envelope,.008);envelope.rotation.z=.17;envelope.visible=kind!=='goodnight';
- const lamp=popup(g,2.75,.30);cut(rectShape(.26,.41,.045),paper('#eecb80',{emissive:'#cc9a45',emissiveIntensity:.2}),lamp,0,.32,0);cut(rectShape(.34,.04,.01),colors.ink,lamp,0,.28,.03);line([[0,0,0],[0,.92,0],[.18,1,0],[.22,.76,0]],colors.ink,lamp,.015);lamp.visible=kind==='goodnight';
- const blanket=popup(g,1.35,1.45);cut(rectShape(1.4,.65,.12),colors.pink,blanket,0,.22,0,.035);line([[-.58,.76,.055],[0,.81,.055],[.58,.76,.055]],colors.ivory,blanket,.025);for(let k=0;k<3;k++)line([[-.45+k*.45,.26,.06],[-.45+k*.45,.69,.06]],colors.blush,blanket,.006);blanket.visible=false;
- const props=createStoryScene(kind,page.phase??0,{g,princess,cat,castle,popup,cut,shape,rectShape,mesh,paper,line,flatDisk,colors});
+ for(const [x,z] of [[-2.4,1.5],[-2.15,1.6],[2.9,1.45]])flower(g,x,z,page.night?colors.ivory:colors.pink);
+ const stars=[];for(const [x,y,z,r] of [[-1.1,2.9,-1.7,.12],[1.5,3.2,-1.8,.12],[2.7,2.9,-1.4,.09]]){const p=popup(g,x,z);addStar(p,0,y,0,r);p.visible=!!page.night;p.userData.star=true;stars.push(p);}
+ const props=createStoryScene(kind,page.phase??0,{g,princess,castle,popup,cut,shape,rectShape,mesh,paper,line,flatDisk,colors,addStar});
  g.children.forEach(c=>{if(c.userData.pop){c.userData.restY=c.position.y;c.userData.restRotX=c.rotation.x;c.userData.restRotZ=c.rotation.z;c.userData.restX=c.position.x;c.userData.restScale=c.scale.y;popups.push(c);}});
- const spread={g,popups,castle,princess,cat,cloud,sky,moon,star,stars,lamp,blanket,props};spreads[i]=spread;return spread;
+ const spread={g,popups,castle,princess,cloud,sky,moon,stars,props};spreads[i]=spread;return spread;
 }
-function ensureSpread(i){ensureMaps(i);return spreads[i]??buildSpread(i);}
+function ensureSpread(i){ensureMaps(i);spreadUse[i]=performance.now();return spreads[i]??buildSpread(i);}
+function trimSpreads(){
+ const loaded=spreads.map((s,i)=>s?i:-1).filter(i=>i>=0).sort((a,b)=>spreadUse[a]-spreadUse[b]);
+ const sharedMaterials=new Set(Object.values(colors));
+ while(loaded.length>4){const i=loaded.shift();if(i===current)continue;const old=spreads[i];
+  book.remove(old.g);old.g.traverse(n=>{n.geometry?.dispose();for(const m of [].concat(n.material||[]))if(!sharedMaterials.has(m))m.dispose();});
+  spreads[i]=null;pageMaps[i]?.forEach(t=>t.dispose());pageMaps[i]=null;
+ }
+}
 ensureSpread(current);
 const leafGeometry=new THREE.PlaneGeometry(4,4.55,36,3);
 const leafMaterial=paper('#fff7df',{map:pageMaps[current][1],side:THREE.DoubleSide});
@@ -154,14 +148,14 @@ function bendLeaf(p,direction){const pos=leafGeometry.attributes.position;const 
 const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
 function fold(spread,p){for(const pop of spread.popups){pop.scale.y=pop.userData.restScale*Math.max(.025,1-p);pop.rotation.x=pop.userData.restRotX-p*Math.PI*.43;}}
 let lastFrame=0,raf=0,visible=true,night=document.documentElement.dataset.theme==='dark'||card.dataset.bedtime==='true',bedtime=card.dataset.bedtime==='true',tap=null;
-function setAppearance(){const n=night||SPREADS[current].night===true;card.dataset.night=String(n);key.color.set(n?'#fff0c9':'#fff2d4');key.intensity=n?2.6:3.4;ambient.color.set(n?'#e6e6cb':'#fff8e6');ambient.groundColor.set(n?'#596146':'#a4886b');ambient.intensity=n?1.35:2;rim.color.set(n?'#d9c28e':'#f6d3b5');renderer.toneMappingExposure=n?.96:1.15;spreads.forEach((s,i)=>{const page=SPREADS[i],isNight=night||page.night===true;s.sky.visible=!isNight&&(page.scene!=='rain'||page.phase===3);s.moon.visible=isNight;s.blanket.visible=bedtime&&page.scene==='goodnight';s.stars.forEach(p=>p.visible=isNight||page.scene==='star');});}
+function setAppearance(){const n=night||SPREADS[current].night===true;card.dataset.night=String(n);key.color.set(n?'#fff0c9':'#fff2d4');key.intensity=n?2.6:3.4;ambient.color.set(n?'#e6e6cb':'#fff8e6');ambient.groundColor.set(n?'#596146':'#a4886b');ambient.intensity=n?1.35:2;rim.color.set(n?'#d9c28e':'#f6d3b5');renderer.toneMappingExposure=n?.96:1.15;spreads.forEach((s,i)=>{if(!s)return;const page=SPREADS[i],isNight=night||page.night===true;s.sky.visible=!isNight&&(page.scene!=='rain'||page.phase>=4);s.moon.visible=isNight;s.stars.forEach(p=>p.visible=isNight);});}
 function resize(){const w=host.clientWidth,h=host.clientHeight;renderer.setSize(w,h,false);const height=Math.max(6.9,10.5/(w/h)),span=height*w/h;camera.left=-span/2;camera.right=span/2;camera.top=height/2;camera.bottom=-camera.top;camera.updateProjectionMatrix();render(performance.now());}
 new ResizeObserver(resize).observe(host);
 window.addEventListener('book-appearance',e=>{night=e.detail.night;bedtime=e.detail.bedtime;setAppearance();resize();});
 function turnTo(target,{switchStory=false}={}){if(transition||target===current||!validTarget(target,switchStory))return false;
  ensureSpread(target);
  tap=null;
- if(reduced.matches||!visible){spreads[current].g.visible=false;current=target;spreads[current].g.visible=true;leftPaper.material.map=pageMaps[current][0];rightPaper.material.map=pageMaps[current][1];setAppearance();announce(current);render(performance.now());return true;}
+ if(reduced.matches||!visible){spreads[current].g.visible=false;current=target;spreads[current].g.visible=true;leftPaper.material.map=pageMaps[current][0];rightPaper.material.map=pageMaps[current][1];setAppearance();announce(current);trimSpreads();render(performance.now());return true;}
  transition={from:current,to:target,direction:target>current?1:-1,start:performance.now(),switched:false};
  leafMaterial.map=pageMaps[target][target>current?1:0];leafMaterial.needsUpdate=true;return true;
 }
@@ -171,11 +165,11 @@ function turnFrame(now){if(!transition)return;const tr=transition,p=Math.min(1,(
  if(p>.48&&!tr.switched){tr.switched=true;outgoing.g.visible=false;current=tr.to;leftPaper.material.map=pageMaps[current][0];rightPaper.material.map=pageMaps[current][1];setAppearance();announce(current);}
  if(p>.48)fold(incoming,1-ease(Math.max(0,Math.min(1,(p-.63)/.37))));
  leaf.visible=p>.16&&p<.87;bendLeaf(ease(Math.max(0,Math.min(1,(p-.16)/.71))),tr.direction);
- if(p===1){fold(outgoing,0);fold(incoming,0);outgoing.g.visible=false;leaf.visible=false;transition=null;}
+ if(p===1){fold(outgoing,0);fold(incoming,0);outgoing.g.visible=false;leaf.visible=false;transition=null;trimSpreads();}
 }
 const raycaster=new THREE.Raycaster(),point=new THREE.Vector2();
 function tapAt(x,y){if(transition)return;const r=canvas.getBoundingClientRect();point.set((x-r.left)/r.width*2-1,-(y-r.top)/r.height*2+1);raycaster.setFromCamera(point,camera);
- const s=spreads[current];let actor='all';for(const hit of raycaster.intersectObjects([s.cat,s.princess,s.castle],true)){
+ const s=spreads[current];let actor='all';for(const hit of raycaster.intersectObjects([s.princess,s.castle],true)){
   // Transparent texture pixels should not count as a character tap.
   const texture=hit.object.material?.map,alpha=alphaMasks.get(texture);
   if(alpha&&hit.uv){const x=Math.min(255,Math.max(0,Math.floor(hit.uv.x*256))),y=Math.min(255,Math.max(0,Math.floor((1-hit.uv.y)*256)));if(alpha[(y*256+x)*4+3]<115)continue;}
@@ -184,7 +178,7 @@ function tapAt(x,y){if(transition)return;const r=canvas.getBoundingClientRect();
  }
  act(actor);
 }
-function act(actor){if(transition)return;tap={actor,start:performance.now()};document.querySelector('#gesture-hint').classList.add('used');render(performance.now());}
+function act(actor){if(transition||tap||!['princess','castle','all'].includes(actor))return;if(reduced.matches){document.querySelector('#gesture-hint').classList.add('used');return;}tap={actor,start:performance.now()};document.querySelector('#gesture-hint').classList.add('used');render(performance.now());}
 window.addEventListener('book-character',e=>act(e.detail.actor));
 let pointer=null;
 canvas.addEventListener('pointerdown',e=>{if(e.button!==0)return;pointer={id:e.pointerId,x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId);});
@@ -194,13 +188,14 @@ host.addEventListener('keydown',e=>{if(e.key==='ArrowRight'){turnTo(current+1);e
 host.tabIndex=0;
 function idle(now){const t=now*.001,s=spreads[current],still=reduced.matches||bedtime;if(transition)return;
  for(const p of s.popups){p.rotation.x=p.userData.restRotX;p.rotation.z=p.userData.restRotZ;p.position.x=p.userData.restX;p.position.y=p.userData.restY;p.scale.y=p.userData.restScale;}
- if(!still){s.princess.rotation.z=s.princess.userData.restRotZ+Math.sin(t*1.1)*.018;s.cat.rotation.z=s.cat.userData.restRotZ+Math.sin(t*1.3+.7)*.035;s.cloud.position.y=s.cloud.userData.restY+Math.sin(t*.55)*.04;s.star.position.y=2.7+Math.sin(t*1.5)*.06;}
- if(bedtime){s.princess.rotation.z=s.princess.userData.restRotZ+.05;s.cat.rotation.z=s.cat.userData.restRotZ-.09;s.cat.position.x=s.cat.userData.restX-.2;}
+ if(!still){s.princess.rotation.z=s.princess.userData.restRotZ+Math.sin(t*1.1)*.018;s.cloud.position.y=s.cloud.userData.restY+Math.sin(t*.55)*.04;}
+ if(bedtime)s.princess.rotation.z=s.princess.userData.restRotZ+.045;
  s.props.update?.(t,still);
- if(tap){const elapsed=(now-tap.start)/1000,duration=bedtime?1.9:1.5,p=Math.min(1,elapsed/duration),bounce=Math.sin(p*Math.PI),wiggle=Math.sin(p*Math.PI*4)*(1-p);
-  if(!reduced.matches){if(tap.actor==='princess'){s.princess.rotation.z+=wiggle*(bedtime?.04:.13);s.princess.position.y+=bounce*(bedtime?.03:.12);}
-  else if(tap.actor==='castle'){s.castle.scale.y=s.castle.userData.restScale*(1+Math.sin(p*Math.PI*3)*.07*(1-p));s.castle.rotation.z=wiggle*.035;}
-  else {s.cat.position.y+=bounce*(bedtime?.05:.36);s.cat.position.x-=bounce*(bedtime?.16:.65);s.cat.rotation.z-=bounce*.3;if(tap.actor==='all'){s.princess.rotation.z+=bounce*.09;s.princess.position.y+=bounce*.04;s.castle.rotation.z=wiggle*.025;}}
+ if(tap){const elapsed=(now-tap.start)/1000,duration=bedtime?2.4:1.7,p=Math.min(1,elapsed/duration),bounce=Math.sin(p*Math.PI),wiggle=Math.sin(p*Math.PI*4)*(1-p);
+  if(!reduced.matches){
+   if(tap.actor!=='castle'){s.princess.rotation.z+=wiggle*(bedtime?.025:.12);s.princess.position.y+=bounce*(bedtime?.02:.16);}
+   if(tap.actor!=='princess'){s.castle.scale.y=s.castle.userData.restScale*(1+Math.sin(p*Math.PI*3)*(bedtime?.02:.07)*(1-p));s.castle.rotation.z=wiggle*(bedtime?.008:.03);s.cloud.position.y+=bounce*(bedtime?.02:.1);}
+   s.props.tap?.(p,bedtime);
   }if(p===1)tap=null;
  }
 }
@@ -210,7 +205,7 @@ new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;if(visible)
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)render(performance.now());});
 reduced.addEventListener('change',()=>{if(reduced.matches&&transition)turnFrame(transition.start+1350);render(performance.now());});
 setAppearance();resize();announce(current);card.dataset.renderer='webgl';requestAnimationFrame(loop);
-window.castleStorybook={get state(){return{chapter:current,bookId:SPREADS[current].bookId,page:SPREADS[current].pageIndex,pageCount:BOOKS[SPREADS[current].bookIndex].pages.length,bookCount:BOOKS.length,busy:!!transition,night,bedtime,drawCalls:renderer.info.render.calls,loadedSpreads:spreads.filter(Boolean).length};},turnTo,render:()=>render(performance.now())};
-window.addEventListener('pagehide',e=>{if(e.persisted)return;cancelAnimationFrame(raf);renderer.dispose();scene.traverse(n=>{if(n.geometry)n.geometry.dispose();if(n.material){for(const m of [].concat(n.material))m.dispose();}});pageMaps.flat().filter(Boolean).forEach(t=>t.dispose());catTexture.dispose();princessTexture.dispose();hugTexture.dispose();});
+window.castleStorybook={get state(){return{chapter:current,bookId:SPREADS[current].bookId,page:SPREADS[current].pageIndex,pageCount:BOOKS[SPREADS[current].bookIndex].pages.length,bookCount:BOOKS.length,busy:!!transition,night,bedtime,interaction:tap?.actor||null,actors:['princess','castle'],drawCalls:renderer.info.render.calls,loadedSpreads:spreads.filter(Boolean).length};},turnTo,render:()=>render(performance.now())};
+window.addEventListener('pagehide',e=>{if(e.persisted)return;cancelAnimationFrame(raf);renderer.dispose();scene.traverse(n=>{if(n.geometry)n.geometry.dispose();if(n.material){for(const m of [].concat(n.material))m.dispose();}});pageMaps.flat().filter(Boolean).forEach(t=>t.dispose());princessTexture.dispose();});
 }catch(error){renderer.dispose();fallback();window.addEventListener('book-request',fallbackRequest);announce(current);}
 }
