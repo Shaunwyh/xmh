@@ -229,5 +229,12 @@
     "url": "https://shaunwyh.github.io/xmh/share/fox-apology-cake/",
     "image": "https://shaunwyh.github.io/xmh/assets/share/story-cards/fox-apology-cake.jpg",
     "description": "一只摔碎的陶碗，一块放着三颗蓝莓的歪蛋糕。今晚，听小狐狸把那句迟到的关心，慢慢说给小兔子。"
+  },
+  {
+    "id": "story-trade",
+    "title": "故事交易",
+    "url": "https://shaunwyh.github.io/xmh/share/story-trade/",
+    "image": "https://shaunwyh.github.io/xmh/assets/share/story-cards/story-trade.jpg",
+    "description": "从三年级的同桌，到大学里的话剧社。红领巾、传过的纸条和那套白西装，串起一段有点好笑的青春往事。"
   }
 ]
