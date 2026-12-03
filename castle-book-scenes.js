@@ -111,5 +111,94 @@ export function createStoryScene(id,phase,api){
   };
   props.tap=(p,calm)=>{const b=Math.sin(p*Math.PI);blossom.rotation.z+=b*(calm?.03:.13);if(phase===6)petals.rotation.z+=b*.2;};
  }
+ if(id==='paper-plane'){
+  princess.position.set(phase===3?1.25:.65,.35,.55);
+  const mint=paper('#adc0a3'),rose=paper('#c58f87'),noteInk=paper('#a58a73');
+  const desk=group(1.85,1.1);desk.visible=phase<3||phase===6;
+  cut(rectShape(1.65,.11,.025),colors.ink,desk,0,.85,0,.16);
+  for(const x of [-.58,.58])cut(rectShape(.065,.85,.01),colors.blush,desk,x,0,.03,.04);
+  const note=new THREE.Group();desk.add(note);note.position.set(0,1,.15);note.rotation.z=-.09;note.visible=phase<2;
+  cut(rectShape(.78,.65,.02),colors.white,note,0,0,0,.02);
+  if(phase===0){for(let i=0;i<4;i++)line([[-.26+i*.08,.14,.04],[.05+i*.06,.46-i*.045,.04],[.28,.2+i*.07,.04]],i%2?rose:mint,note,.017);}
+  else for(let i=0;i<4;i++)line([[-.25,.13+i*.12,.04],[i===3?.03:.24,.13+i*.12,.04]],noteInk,note,.009);
+  const pencil=cut(shape([[-.035,0],[.035,0],[.035,.57],[0,.68],[-.035,.57]]),colors.gold,desk,.63,.94,.18,.02);pencil.rotation.z=-.28;pencil.visible=phase<2;
+  const plane=group(phase===3?1.95:phase===4?2.0:phase===5?2.25:1.85,.95);
+  plane.visible=phase>=2;plane.position.y=phase===3?.42:phase===4?2.2:phase===5?1.75:1.5;
+  plane.rotation.z=phase===3?-.55:.14;
+  const wing=new THREE.Group();plane.add(wing);
+  cut(shape([[-.73,.02],[.72,.38],[-.12,-.18],[-.23,-.43]]),colors.white,wing,0,0,0,.027);
+  cut(shape([[-.73,.02],[.72,.38],[-.31,.2],[-.54,.49]]),mint,wing,0,0,-.025,.025);
+  cut(shape([[-.23,-.43],[-.12,-.18],[.72,.38],[-.31,.2]]),colors.ivory,wing,0,0,.035,.02);
+  line([[-.73,.02,.06],[.72,.38,.06]],colors.gold,wing,.009);
+  const trails=[];
+  if(phase===4){
+   for(let i=0;i<3;i++)trails.push(line([[-.85-i*.13,2.1-i*.2,.2],[-.25-i*.1,2.27-i*.2,.1],[.23,2.13-i*.2,.1]],colors.ivory,g,.012));
+   const rail=group(1.6,1.65);cut(rectShape(2.45,.075,.01),colors.blush,rail,0,.82,.05,.035);
+   for(let i=0;i<7;i++)cut(rectShape(.035,.82,.005),colors.ivory,rail,-1.08+i*.36,0,0,.03);
+  }
+  const ribbon=group(2.55,.7);ribbon.visible=phase===5;
+  if(phase===5){
+   const trellis=group(2.25,-.15);for(const x of [-.5,.5])cut(rectShape(.045,2.5,.01),colors.blush,trellis,x,0,0,.02);
+   for(let i=0;i<5;i++)cut(rectShape(1.08,.035,.005),colors.blush,trellis,0,.4+i*.43,.01,.02);
+   line([[-.5,.1,.05],[.1,.7,.05],[-.2,1.3,.05],[.5,2.4,.05]],colors.darkSage,trellis,.02);
+   for(let i=0;i<4;i++)flatDisk(.12,rose,trellis,(i%2?.3:-.3),.5+i*.5,.1);
+   cut(shape([[0,1.45],[-.4,1.75],[-.44,1.3],[0,1.45],[.4,1.75],[.43,1.3]]),rose,ribbon,0,0,.07,.028);
+   cut(shape([[-.08,1.45],[-.22,.7],[.02,.83],[.13,.65],[.12,1.45]]),rose,ribbon,0,0,.1,.022);
+  }
+  if(phase===6){const cup=group(2.48,1.3);cut(rectShape(.26,.32,.04),colors.white,cup,0,.95,.1,.09);line([[.13,1.21,.12],[.27,1.2,.12],[.27,1.05,.12],[.13,1.04,.12]],colors.gold,cup,.012);}
+  props.update=(t,still)=>{
+   if(phase===0)princess.rotation.z-=.06;
+   if(phase===3)princess.rotation.z-=.13;
+   if(still)return;
+   if(phase===2)wing.rotation.y=Math.sin(t*.85)*.22;
+   if(phase===3)plane.rotation.z+=Math.sin(t*.8)*.025;
+   if(phase===4){plane.position.x+=Math.sin(t*.75)*.38;plane.position.y+=Math.sin(t*1.5)*.14;plane.rotation.z+=Math.cos(t*.75)*.16;trails.forEach((l,i)=>{l.scale.x=.86+Math.sin(t*.8+i)*.12;});}
+   if(phase===5){ribbon.rotation.z=Math.sin(t*1.1)*.1;princess.rotation.z+=Math.sin(t*.8)*.025;}
+  };
+  props.tap=(p,calm)=>{const b=Math.sin(p*Math.PI);plane.position.y+=b*(calm?.04:phase===3?.25:.32);plane.position.x+=b*(calm?.03:.25);plane.rotation.z+=Math.sin(p*Math.PI*2)*(calm?.03:.18);if(phase<2)note.rotation.z=-.09+b*.1;};
+ }
+ if(id==='little-joys'){
+  princess.position.set(phase===4?.7:.55,.35,.55);
+  const mint=paper('#a4b78c'),ochre=paper('#d3a55e'),glass=paper('#d4ddc0',{transparent:true,opacity:.25,depthWrite:false});
+  function leaf(parent,x,y,z,s=1){
+   const l=new THREE.Group();parent.add(l);l.position.set(x,y,z);l.scale.setScalar(s);
+   cut(shape([[0,0],[-.32,.26],[-.3,.53],[0,.78],[.29,.53],[.22,.2]]),ochre,l,0,0,0,.023);
+   line([[0,.02,.05],[.02,.62,.05]],colors.ink,l,.008);for(const side of [-1,1])line([[0,.24,.05],[side*.18,.41,.05]],colors.ink,l,.005);return l;
+  }
+  const jar=group(2,1.15);jar.visible=phase===0||phase>=5;
+  const jarBody=shape([[-.44,0],[.44,0],[.52,.12],[.52,1.1],[.36,1.29],[.36,1.47],[-.36,1.47],[-.36,1.29],[-.52,1.1],[-.52,.12]]);
+  // A cream backing and fine paper outline make a translucent jar readable on phones.
+  cut(jarBody,glass,jar,0,.1,.22,.035);
+  line([[-.44,.1,.28],[.44,.1,.28],[.52,.22,.28],[.52,1.2,.28],[.36,1.39,.28],[.36,1.57,.28],[-.36,1.57,.28],[-.36,1.39,.28],[-.52,1.2,.28],[-.52,.22,.28],[-.44,.1,.28]],colors.sage,jar,.014);
+  line([[-.37,.36,.3],[-.37,.94,.3]],colors.white,jar,.022);
+  const lid=cut(rectShape(.84,.12,.025),colors.blush,jar,0,1.6,.2,.04);lid.visible=phase!==5;
+  const joyLeaf=leaf(jar,-.14,.25,.14,.54);joyLeaf.rotation.z=.3;joyLeaf.visible=phase>=5;
+  const slips=[];for(let i=0;i<2;i++){const slip=new THREE.Group();jar.add(slip);slip.position.set(i===0?.2:-.15,i===0?.55:.8,.16);slip.rotation.z=i===0?-.25:.22;cut(rectShape(.34,.3,.015),colors.white,slip,0,0,0,.018);if(i===0){for(let k=0;k<4;k++){const a=k/4*Math.PI*2;cut(shape([[0,0],[.13,.03],[.1,.15]]),colors.pink,slip,.0,.13,.03,.012).rotation.z=a;}}else{flatDisk(.1,colors.gold,slip,0,.14,.03);}slip.visible=phase>=5;slips.push(slip);}
+  const glints=[];if(phase===6)for(let i=0;i<3;i++)glints.push(addStar(jar,(i-1)*.25,.4+i*.34,.33,.055));
+  const falling=group(1.6,.9);falling.visible=phase===1;const caught=leaf(falling,0,1.65,.1,.72);
+  const mill=group(2.12,.5);mill.visible=phase===2;
+  cut(rectShape(.055,2.1,.008),colors.ink,mill,0,0,0,.03);
+  const rotor=new THREE.Group();rotor.position.set(0,2.16,.1);mill.add(rotor);
+  for(let i=0;i<4;i++){const blade=cut(shape([[0,0],[.15,.65],[.6,.53],[.36,.23]]),i%2?colors.pink:colors.ivory,rotor,0,0,.01,.028);blade.rotation.z=i*Math.PI/2;line([[0,0,.065],[.36,.23,.065],[.6,.53,.065]],colors.blush,blade,.006);}
+  flatDisk(.07,colors.gold,rotor,0,0,.09);
+  const bread=group(1.87,1.1);bread.visible=phase===3;
+  cut(shape([[-.44,0],[.44,0],[.49,.75],[.2,.67],[0,.8],[-.24,.65],[-.5,.76]]),colors.ivory,bread,0,0,0,.035);
+  cut(rectShape(.72,.18,.015),colors.blush,bread,0,.13,.07,.014);
+  const bun=flatDisk(.36,ochre,bread,.03,.9,.07);bun.scale.y=.72;
+  for(let i=0;i<3;i++)line([[-.16+i*.16,.75,.1],[-.1+i*.16,1.02,.1]],colors.ivory,bread,.014);
+  const steam=[];for(let i=0;i<2;i++){const l=line([[0,0,0],[.04,.12,0],[0,.25,0]],colors.white,bread,.009);l.position.set(-.1+i*.23,1.2,.1);steam.push(l);}
+  if(phase===4){const bench=group(1.55,.9);for(let i=0;i<3;i++)cut(rectShape(1.9,.15,.02),colors.blush,bench,0,.75+i*.21,0,.055);cut(rectShape(2,.13,.025),colors.ivory,bench,0,.65,.17,.26);for(const x of [-.72,.72])cut(rectShape(.055,.65,.008),colors.ink,bench,x,0,.18,.035);const river=flatDisk(.95,mint,g,2.3,.36,1.67);river.rotation.x=-Math.PI/2;river.scale.y=.35;}
+  props.update=(t,still)=>{
+   if(phase===0)princess.rotation.z-=.04;
+   caught.position.y=1.65;rotor.rotation.z=still?0:-t*1.6;
+   if(still)return;
+   if(phase===1){caught.position.y=1.65+Math.sin(t*.8)*.16;caught.rotation.z=Math.sin(t*.8)*.3;}
+   if(phase===2)princess.rotation.z+=Math.sin(t*2)*.035;
+   if(phase===3)steam.forEach((l,i)=>l.scale.y=.7+Math.sin(t*.9+i)*.2);
+   if(phase===5)slips.forEach((s,i)=>s.rotation.z=(i===0?-.25:.22)+Math.sin(t*.7+i)*.045);
+   glints.forEach((s,i)=>s.scale.setScalar(.8+Math.sin(t*.8+i)*.2));
+  };
+  props.tap=(p,calm)=>{const b=Math.sin(p*Math.PI);jar.rotation.z+=Math.sin(p*Math.PI*2)*(calm?.025:.09);caught.position.y+=b*(calm?.04:.22);rotor.rotation.z+=p*Math.PI*(calm?.25:2);bread.position.y+=b*(calm?.02:.1);};
+ }
  return props;
 }

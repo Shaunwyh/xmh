@@ -2,7 +2,7 @@
 
 ## 当前状态
 
-产品是「迷湖公主的蛋糕城堡」，正式地址 <https://shaunwyh.github.io/xmh/>。当前 UI 为 `castle-27-solo`，内容资源版本 `castle-27-cheer-20261204`，播放器版本 `castle-27-fox-20261201`。交接前的内容基线为 `0b2bc71`。
+产品是「迷湖公主的蛋糕城堡」，正式地址 <https://shaunwyh.github.io/xmh/>。当前 UI 为 `castle-28-cheer-books`，内容资源版本 `castle-27-cheer-20261204`，播放器版本 `castle-27-fox-20261201`。音频内容基线为 `3af928f`。
 
 35 份 MP3、6,915 段 cues 已提交 GitHub；原音频约 594 MB，项目工作文件约 603 MB。完整目录或浅克隆都能直接开发；无需从聊天记录重新拼文件。内容清单及每份原音频的 SHA-256 在 `docs/content-catalog.json`。
 
@@ -17,7 +17,7 @@ index.html
   │   └─ castle-dialogs.js → 共享弹窗锁与滚动恢复
   └─ castle-book.js
       ├─ vendor/three.module.js → Three.js r170
-      ├─ castle-book-stories.js → 4 本独立书，26 幕
+      ├─ castle-book-stories.js → 6 本独立书，40 幕
       ├─ castle-book-ui.js → 切书 / 翻页 / 阅读记录
       │   ├─ castle-clock.js → 北京时间 / 02:00–05:00 催睡
       │   └─ castle-dialogs.js → 同一个共享模块
@@ -59,7 +59,9 @@ index.html
 
 ## 首页绘本
 
-四本是《把星星带回家》7 幕、《雨停之前》6 幕、《给自己的下午茶》6 幕、《等一朵花醒来》7 幕。它们是首页视觉故事，与 35 篇录音库分开，不能将 26 幕误算成新增音频。
+六本是《把星星带回家》7 幕、《雨停之前》6 幕、《给自己的下午茶》6 幕、《等一朵花醒来》7 幕、《把烦恼折成纸飞机》7 幕、《收集一点小开心》7 幕。它们是首页视觉故事，与 35 篇录音库分开，不能将 40 幕误算成新增音频。
+
+`BOOKS` 只追加，保留旧幕索引与备用图片地址；`sequence` 是固定编号，封面通过 `newestBooks()` 按 `publishedAt` 倒序，同时间按编号倒序。新书复用音频的 6 小时规则，时间到自动移除「新」，回到前台时重算。首次访问默认最新书，已有所选书和阅读位置保留。
 
 交互事件：`book-request` 请求翻页/切书，`book-chapter` 通知当前页，`book-character` 请求角色动作，`book-appearance` 更新夜间/催睡状态，`castle-clock-change` 更新时间段。`window.castleStorybook.state` 提供测试状态。
 

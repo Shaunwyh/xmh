@@ -6,6 +6,7 @@
 - 源码仓库：<https://github.com/Shaunwyh/xmh>
 - 默认及正式发布分支：`codex/next-letter`；GitHub Pages 从分支根目录发布。
 - 当前内容：35 篇，3 封信、32 个故事；35 个 MP3，6,915 段播放器字幕。
+- 首页折纸书：6 本独立故事、40 幕；最近更新在前，上传 6 小时内显示「新」。
 - 技术：原生 HTML / CSS / JavaScript ES Modules、HTMLAudioElement、Three.js r170。没有后端、数据库、npm 构建或运行密钥要求。
 
 ## 本地预览

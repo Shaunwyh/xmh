@@ -1,7 +1,7 @@
 import * as THREE from './vendor/three.module.js';
-import {initialChapter} from './castle-book-ui.js?v=castle-27-solo';
-import {BOOKS,SPREADS} from './castle-book-stories.js?v=castle-27-solo';
-import {createStoryScene} from './castle-book-scenes.js?v=castle-27-solo';
+import {initialChapter} from './castle-book-ui.js?v=castle-28-cheer-books';
+import {BOOKS,SPREADS} from './castle-book-stories.js?v=castle-28-cheer-books';
+import {createStoryScene} from './castle-book-scenes.js?v=castle-28-cheer-books';
 const canvas=document.querySelector('#book-canvas'),host=document.querySelector('#book-stage'),card=document.querySelector('#album-art');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 let renderer;

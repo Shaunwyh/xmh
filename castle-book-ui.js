@@ -1,10 +1,11 @@
 import {showDialog} from './castle-dialogs.js?v=castle-26';
 import {clockState} from './castle-clock.js?v=castle-27-solo';
-import {BOOKS,SPREADS,startOfBook} from './castle-book-stories.js?v=castle-27-solo';
+import {BOOKS,SPREADS,startOfBook,newestBooks} from './castle-book-stories.js?v=castle-28-cheer-books';
+import {isRecentUpload,formatLibraryTimestamp,RECENT_UPLOAD_MS} from './castle-time.js?v=castle-19';
 
 const card=document.getElementById('album-art'),sheet=document.getElementById('book-library');
 const storageKey='castle-book-reading-solo-v2';
-let saved={selected:BOOKS[0].id,positions:{}};
+let saved={selected:newestBooks()[0].id,positions:{}};
 try{const value=JSON.parse(localStorage.getItem(storageKey));if(value&&BOOKS.some(b=>b.id===value.selected)){saved.selected=value.selected;saved.positions=value.positions||{};}}catch{}
 const savedPage=id=>{const b=BOOKS.find(b=>b.id===id),p=Number(saved.positions[id]);return Number.isInteger(p)?Math.max(0,Math.min(b.pages.length-1,p)):0;};
 let bedtime=clockState().isBedtime;
@@ -21,17 +22,20 @@ function renderPages(book){
   }
 }
 const covers=document.getElementById('book-library-list');
-for(const [i,book] of BOOKS.entries()){
+for(const book of newestBooks()){
   const entry=document.createElement('div');entry.className='story-cover-entry';
   const button=document.createElement('button');button.className=`story-cover tone-${book.tone}`;button.type='button';button.dataset.book=book.id;
   const illustration=document.createElement('span');illustration.className='story-cover-art';
   const image=document.createElement('img');image.src=`assets/storybook/solo/cover-${book.id}.webp`;image.alt='';image.loading='lazy';illustration.append(image);
-  const number=document.createElement('span');number.className='story-cover-number';number.textContent=String(i+1).padStart(2,'0');illustration.append(number);
+  const number=document.createElement('span');number.className='story-cover-number';number.textContent=String(book.sequence).padStart(2,'0');illustration.append(number);
+  const heading=document.createElement('span');heading.className='story-cover-heading';
   const title=document.createElement('strong');title.textContent=book.title;
+  const fresh=document.createElement('span');fresh.className='story-new-badge';fresh.textContent='新';fresh.hidden=true;heading.append(title,fresh);
+  const timestamp=document.createElement('time');timestamp.className='story-cover-time';timestamp.dateTime=book.publishedAt;timestamp.textContent=formatLibraryTimestamp(book.publishedAt);
   const summary=document.createElement('span');summary.className='story-cover-summary';summary.textContent=book.summary;
   const progress=document.createElement('span');progress.className='story-cover-progress';
   const resume=document.createElement('button');resume.className='story-resume';resume.type='button';resume.dataset.resume=book.id;resume.hidden=true;
-  button.append(illustration,title,summary,progress);entry.append(button,resume);covers.append(entry);
+  button.append(illustration,heading,summary,timestamp,progress);entry.append(button,resume);covers.append(entry);
   button.addEventListener('click',()=>{if(request(startOfBook(book.id),true))sheet.close();});
   resume.addEventListener('click',()=>{if(request(startOfBook(book.id)+savedPage(book.id),true))sheet.close();});
 }
@@ -46,7 +50,19 @@ function renderLibrary(){
     button.querySelector('.story-cover-progress').textContent=id===SPREADS[index].bookId?`正在读 · 第 ${SPREADS[index].pageIndex+1} / ${book.pages.length} 页`:`从第一幕开始 · ${book.pages.length} 页`;
     const resume=button.parentElement.querySelector('.story-resume');resume.hidden=p===0||(id===SPREADS[index].bookId&&p===SPREADS[index].pageIndex);resume.textContent=`继续上次 · 第 ${p+1} 页 →`;resume.setAttribute('aria-label',`${book.title}，继续上次读到的第${p+1}页`);
   });
+  refreshFreshness();
 }
+let freshnessTimer;
+function refreshFreshness(){
+  clearTimeout(freshnessTimer);const now=Date.now();
+  covers.querySelectorAll('.story-cover[data-book]').forEach(button=>{
+    const book=BOOKS.find(b=>b.id===button.dataset.book),recent=isRecentUpload(book.publishedAt,now);
+    button.classList.toggle('is-new',recent);button.querySelector('.story-new-badge').hidden=!recent;
+  });
+  const changes=BOOKS.flatMap(b=>{const t=Date.parse(b.publishedAt);return[t,t+RECENT_UPLOAD_MS];}).filter(t=>Number.isFinite(t)&&t>now);
+  if(changes.length&&!document.hidden)freshnessTimer=setTimeout(refreshFreshness,Math.min(2147483647,Math.min(...changes)-now+25));
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)clearTimeout(freshnessTimer);else refreshFreshness();});
 function renderChapter(next,{remember=true}={}){
   index=next;const page=SPREADS[index],book=BOOKS[page.bookIndex],isEnd=page.pageIndex===book.pages.length-1;
   renderPages(book);
