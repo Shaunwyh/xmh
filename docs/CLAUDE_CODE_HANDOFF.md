@@ -2,9 +2,9 @@
 
 ## 当前状态
 
-产品是「迷湖公主的蛋糕城堡」，正式地址 <https://shaunwyh.github.io/xmh/>。当前 UI 为 `castle-27-solo`，内容资源版本 `castle-27-trade-20261203`，播放器版本 `castle-27-fox-20261201`。交接前的内容基线为 `0b2bc71`。
+产品是「迷湖公主的蛋糕城堡」，正式地址 <https://shaunwyh.github.io/xmh/>。当前 UI 为 `castle-27-solo`，内容资源版本 `castle-27-cheer-20261204`，播放器版本 `castle-27-fox-20261201`。交接前的内容基线为 `0b2bc71`。
 
-34 份 MP3、6,679 段 cues 已提交 GitHub；原音频约 581 MB，项目工作文件约 591 MB。完整目录或浅克隆都能直接开发；无需从聊天记录重新拼文件。内容清单及每份原音频的 SHA-256 在 `docs/content-catalog.json`。
+35 份 MP3、6,915 段 cues 已提交 GitHub；原音频约 594 MB，项目工作文件约 603 MB。完整目录或浅克隆都能直接开发；无需从聊天记录重新拼文件。内容清单及每份原音频的 SHA-256 在 `docs/content-catalog.json`。
 
 ## 当前代码如何工作
 
@@ -45,7 +45,7 @@ index.html
 
 每条 cue 是 `{text, start, end, style, paragraph}`，时间单位为秒。播放器按 `start` 二分查找当前片段，点击文本跳到该片段开始播放。`paragraph` 用于全文分段，`style` 有普通、便签、结尾等历史形式。
 
-全部字幕的完整来源是 `library-data.js`。`subtitles/` 只有最近 5 篇独立导出文件；这不意味着其他 29 篇缺字幕。执行 `export-subtitles` 可以从 cues 导出所有 34 篇 TXT/SRT/VTT，不会重新听写或改字。导出是格式转换，不代表校对精度提高。
+全部字幕的完整来源是 `library-data.js`。`subtitles/` 只有最近 6 篇独立导出文件；这不意味着其他 29 篇缺字幕。执行 `export-subtitles` 可以从 cues 导出所有 35 篇 TXT/SRT/VTT，不会重新听写或改字。导出是格式转换，不代表校对精度提高。
 
 ## 播放、列表和偏好
 
@@ -59,7 +59,7 @@ index.html
 
 ## 首页绘本
 
-四本是《把星星带回家》7 幕、《雨停之前》6 幕、《给自己的下午茶》6 幕、《等一朵花醒来》7 幕。它们是首页视觉故事，与 34 篇录音库分开，不能将 26 幕误算成新增音频。
+四本是《把星星带回家》7 幕、《雨停之前》6 幕、《给自己的下午茶》6 幕、《等一朵花醒来》7 幕。它们是首页视觉故事，与 35 篇录音库分开，不能将 26 幕误算成新增音频。
 
 交互事件：`book-request` 请求翻页/切书，`book-chapter` 通知当前页，`book-character` 请求角色动作，`book-appearance` 更新夜间/催睡状态，`castle-clock-change` 更新时间段。`window.castleStorybook.state` 提供测试状态。
 
@@ -67,7 +67,7 @@ index.html
 
 ## 独立分享页与缓存
 
-`share/share-index.json` 对应所有 34 篇的专属链接、简介和封面。每篇 `share/{id}/index.html` 保留静态 head，`castle-shared-story` meta 指定打开哪个播放器；body 与主页一致，`<base href="../../">` 保证相对资源正确。
+`share/share-index.json` 对应所有 35 篇的专属链接、简介和封面。每篇 `share/{id}/index.html` 保留静态 head，`castle-shared-story` meta 指定打开哪个播放器；body 与主页一致，`<base href="../../">` 保证相对资源正确。
 
 主页分享用主页标题、简介和封面；单篇分享用这篇内容的标题、简介与 `assets/share/story-cards/{id}.jpg`。`#listen=id` 可以打开播放器，但 hash 不会作为独立的服务端分享元信息页面。
 
@@ -95,7 +95,7 @@ git diff --check
 ## 验收范围
 
 1. 320/390/768/1440 宽度、日夜模式、输入框、顶部与底部安全区。
-2. 34 篇完整，3 封信名称一致，最新内容排序和新标记不因 UI 更新重置。
+2. 35 篇完整，3 封信名称一致，最新内容排序和新标记不因 UI 更新重置。
 3. 实际音频加载、播放、拖动、点字幕、上下篇、四种循环及倍速。
 4. 全文/沉浸切换与手动阅读后回到当前。
 5. 绘本切书、第一幕、继续上次、6/7 幕末页、触摸与降级。
