@@ -2,7 +2,7 @@
 
 ## 当前状态
 
-产品是「迷湖公主的蛋糕城堡」，正式地址 <https://shaunwyh.github.io/xmh/>。当前 UI 为 `castle-28-cheer-books`，内容资源版本 `castle-28-dandelion-20261205`，播放器版本 `castle-27-fox-20261201`。最新音频为故事 33《青梅与蒲公英》，id `dandelion-promise`。
+产品是「迷湖公主的蛋糕城堡」，正式地址 <https://shaunwyh.github.io/xmh/>。当前 UI 为 `castle-28-cheer-books`，内容资源版本 `castle-28-audio-title-20261205`，播放器版本 `castle-27-fox-20261201`。最新音频为故事 33《呼吸麦我是专业的！》，id `dandelion-promise`。
 
 36 份 MP3、7,170 段 cues 已提交 GitHub；原音频约 609 MB，项目工作文件约 618 MB。完整目录或浅克隆都能直接开发；无需从聊天记录重新拼文件。内容清单及每份原音频的 SHA-256 在 `docs/content-catalog.json`。
 
