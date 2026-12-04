@@ -735,6 +735,27 @@
       "audioSHA256": "1ec66923a7b1f8b6ebb9e82572afd2016c110f299859f5126df1a861414cb764",
       "audioURL": "https://shaunwyh.github.io/xmh/cheer-up.mp3",
       "shareURL": "https://shaunwyh.github.io/xmh/share/cheer-up/"
+    },
+    {
+      "id": "dandelion-promise",
+      "title": "青梅与蒲公英",
+      "category": "story",
+      "sequence": 33,
+      "duration": 603.559167,
+      "audio": "dandelion-promise.mp3",
+      "palette": [
+        "#a6956e",
+        "#64775c"
+      ],
+      "fileDate": "2026-12-05",
+      "fileTimestamp": "2026-12-05T00:55:35+08:00",
+      "dateKind": "acquired",
+      "publishedAt": "2026-12-05T01:04:40+08:00",
+      "cueCount": 255,
+      "audioBytes": 14485470,
+      "audioSHA256": "2376a2ee301b72faa871f429bc47ac272f405173193b4a71309aba27e4de6051",
+      "audioURL": "https://shaunwyh.github.io/xmh/dandelion-promise.mp3",
+      "shareURL": "https://shaunwyh.github.io/xmh/share/dandelion-promise/"
     }
   ]
 }
