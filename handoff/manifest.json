@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "cipher": "AES-GCM",
+  "keyBits": 256,
+  "kdf": {
+    "name": "PBKDF2",
+    "hash": "SHA-256",
+    "iterations": 600000,
+    "salt": "bKWm4ifMPoUefKORRUxhxQ=="
+  },
+  "files": {
+    "content": {
+      "path": "content-fbdf49a5e8d7517e.enc",
+      "iv": "hrzQpCEZ+fQQReZ5",
+      "bytes": 2002876,
+      "sha256": "fbdf49a5e8d7517ef3202205c5f8031bfa8392e34f667cec18bbaad07dbbd4f0"
+    },
+    "source": {
+      "path": "source-6e1c3221382b1fc8.enc",
+      "iv": "RH211X4KFFLA6Bq1",
+      "bytes": 7817679,
+      "sha256": "6e1c3221382b1fc8b3e5d1ae2a737d131b08add616fb4aa487cc8ad70723e6cb"
+    }
+  }
+}
