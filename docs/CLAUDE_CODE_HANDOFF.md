@@ -2,9 +2,9 @@
 
 ## 当前状态
 
-产品是「迷湖公主的蛋糕城堡」，正式地址 <https://shaunwyh.github.io/xmh/>。当前 UI 为 `castle-28-cheer-books`，内容资源版本 `castle-28-audio-title-20261205`，播放器版本 `castle-27-fox-20261201`。最新音频为故事 33《呼吸麦我是专业的！》，id `dandelion-promise`。
+产品是「迷湖公主的蛋糕城堡」，正式地址 <https://shaunwyh.github.io/xmh/>。当前 UI 为 `castle-28-cheer-books`，内容资源版本 `castle-28-heist-20261206`，播放器版本 `castle-27-fox-20261201`。最新音频为故事 34《入室抢劫般的恋爱故事》，id `love-like-a-heist`。
 
-36 份 MP3、7,170 段 cues 已提交 GitHub；原音频约 609 MB，项目工作文件约 618 MB。完整目录或浅克隆都能直接开发；无需从聊天记录重新拼文件。内容清单及每份原音频的 SHA-256 在 `docs/content-catalog.json`。
+37 份 MP3、7,717 段 cues 已提交 GitHub；原音频约 639 MB，项目工作文件约 660 MB。完整目录或浅克隆都能直接开发；无需从聊天记录重新拼文件。内容清单及每份原音频的 SHA-256 在 `docs/content-catalog.json`。
 
 ## 当前代码如何工作
 
@@ -45,7 +45,7 @@ index.html
 
 每条 cue 是 `{text, start, end, style, paragraph}`，时间单位为秒。播放器按 `start` 二分查找当前片段，点击文本跳到该片段开始播放。`paragraph` 用于全文分段，`style` 有普通、便签、结尾等历史形式。
 
-全部字幕的完整来源是 `library-data.js`。`subtitles/` 只有最近 7 篇独立导出文件；这不意味着其他 29 篇缺字幕。执行 `export-subtitles` 可以从 cues 导出所有 36 篇 TXT/SRT/VTT，不会重新听写或改字。导出是格式转换，不代表校对精度提高。
+全部字幕的完整来源是 `library-data.js`。`subtitles/` 只有最近 8 篇独立导出文件；这不意味着其他 29 篇缺字幕。执行 `export-subtitles` 可以从 cues 导出所有 37 篇 TXT/SRT/VTT，不会重新听写或改字。导出是格式转换，不代表校对精度提高。
 
 ## 播放、列表和偏好
 
@@ -59,7 +59,7 @@ index.html
 
 ## 首页绘本
 
-六本是《把星星带回家》7 幕、《雨停之前》6 幕、《给自己的下午茶》6 幕、《等一朵花醒来》7 幕、《把烦恼折成纸飞机》7 幕、《收集一点小开心》7 幕。它们是首页视觉故事，与 36 篇录音库分开，不能将 40 幕误算成新增音频。
+六本是《把星星带回家》7 幕、《雨停之前》6 幕、《给自己的下午茶》6 幕、《等一朵花醒来》7 幕、《把烦恼折成纸飞机》7 幕、《收集一点小开心》7 幕。它们是首页视觉故事，与 37 篇录音库分开，不能将 40 幕误算成新增音频。
 
 `BOOKS` 只追加，保留旧幕索引与备用图片地址；`sequence` 是固定编号，封面通过 `newestBooks()` 按 `publishedAt` 倒序，同时间按编号倒序。新书复用音频的 6 小时规则，时间到自动移除「新」，回到前台时重算。首次访问默认最新书，已有所选书和阅读位置保留。
 
@@ -69,7 +69,7 @@ index.html
 
 ## 独立分享页与缓存
 
-`share/share-index.json` 对应所有 36 篇的专属链接、简介和封面。每篇 `share/{id}/index.html` 保留静态 head，`castle-shared-story` meta 指定打开哪个播放器；body 与主页一致，`<base href="../../">` 保证相对资源正确。
+`share/share-index.json` 对应所有 37 篇的专属链接、简介和封面。每篇 `share/{id}/index.html` 保留静态 head，`castle-shared-story` meta 指定打开哪个播放器；body 与主页一致，`<base href="../../">` 保证相对资源正确。
 
 主页分享用主页标题、简介和封面；单篇分享用这篇内容的标题、简介与 `assets/share/story-cards/{id}.jpg`。`#listen=id` 可以打开播放器，但 hash 不会作为独立的服务端分享元信息页面。
 
@@ -97,7 +97,7 @@ git diff --check
 ## 验收范围
 
 1. 320/390/768/1440 宽度、日夜模式、输入框、顶部与底部安全区。
-2. 36 篇完整，3 封信名称一致，最新内容排序和新标记不因 UI 更新重置。
+2. 37 篇完整，3 封信名称一致，最新内容排序和新标记不因 UI 更新重置。
 3. 实际音频加载、播放、拖动、点字幕、上下篇、四种循环及倍速。
 4. 全文/沉浸切换与手动阅读后回到当前。
 5. 绘本切书、第一幕、继续上次、6/7 幕末页、触摸与降级。

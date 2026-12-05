@@ -756,6 +756,27 @@
       "audioSHA256": "2376a2ee301b72faa871f429bc47ac272f405173193b4a71309aba27e4de6051",
       "audioURL": "https://shaunwyh.github.io/xmh/dandelion-promise.mp3",
       "shareURL": "https://shaunwyh.github.io/xmh/share/dandelion-promise/"
+    },
+    {
+      "id": "love-like-a-heist",
+      "title": "入室抢劫般的恋爱故事",
+      "category": "story",
+      "sequence": 34,
+      "duration": 1254.713458,
+      "audio": "love-like-a-heist.mp3",
+      "palette": [
+        "#b19b7a",
+        "#647b75"
+      ],
+      "fileDate": "2026-12-06",
+      "fileTimestamp": "2026-12-06T00:19:48+08:00",
+      "dateKind": "acquired",
+      "publishedAt": "2026-12-06T00:34:15+08:00",
+      "cueCount": 547,
+      "audioBytes": 30113173,
+      "audioSHA256": "6962bde7dfe81c4b84105b8090d1e43ff87860a70ef94f34e11b5b7118493bcf",
+      "audioURL": "https://shaunwyh.github.io/xmh/love-like-a-heist.mp3",
+      "shareURL": "https://shaunwyh.github.io/xmh/share/love-like-a-heist/"
     }
   ]
 }
