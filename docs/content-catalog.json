@@ -777,6 +777,27 @@
       "audioSHA256": "6962bde7dfe81c4b84105b8090d1e43ff87860a70ef94f34e11b5b7118493bcf",
       "audioURL": "https://shaunwyh.github.io/xmh/love-like-a-heist.mp3",
       "shareURL": "https://shaunwyh.github.io/xmh/share/love-like-a-heist/"
+    },
+    {
+      "id": "cake-princess-recovered",
+      "title": "小蛋糕公主恢复了吗",
+      "category": "story",
+      "sequence": 35,
+      "duration": 574.380375,
+      "audio": "cake-princess-recovered.mp3",
+      "palette": [
+        "#b6a0ba",
+        "#76866e"
+      ],
+      "fileDate": "2026-12-07",
+      "fileTimestamp": "2026-12-07T00:53:10+08:00",
+      "dateKind": "acquired",
+      "publishedAt": "2026-12-07T00:58:26+08:00",
+      "cueCount": 218,
+      "audioBytes": 13785179,
+      "audioSHA256": "1e6f0ac3417e609cb6c3fa568b581dab9949d035d0a9f61fd7a67a6a9a1254ce",
+      "audioURL": "https://shaunwyh.github.io/xmh/cake-princess-recovered.mp3",
+      "shareURL": "https://shaunwyh.github.io/xmh/share/cake-princess-recovered/"
     }
   ]
 }
