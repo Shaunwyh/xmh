@@ -1,0 +1,160 @@
+/* castle-glass.css — 玻璃拟态叠加层。只覆盖外观，不改 DOM 与逻辑。回退：删除 index.html 与各 share 页里对本文件的引用。 */
+:root{
+  --g-bg1:#faf0de;--g-bg2:#f3e4ca;--g-bg3:#e5e8cd;
+  --g-blobA:#f4b88f;--g-blobB:#c8d8a4;--g-blobC:#f8e09e;
+  --g-ink:#2b2018;--g-ink2:rgba(43,32,24,.72);--g-ink3:rgba(43,32,24,.52);
+  --g-fill:linear-gradient(158deg,rgba(255,253,248,.72),rgba(255,247,234,.42));
+  --g-fill-bar:linear-gradient(158deg,rgba(255,251,242,.84),rgba(247,236,214,.66));
+  --g-e1:rgba(255,255,255,.98);--g-e2:rgba(255,255,255,.22);--g-e3:rgba(255,255,255,.6);
+  --g-shadow:0 20px 40px -18px rgba(98,62,28,.38),0 2px 6px rgba(98,62,28,.06);
+  --g-chip:rgba(255,255,255,.52);--g-chip-on:rgba(255,255,255,.94);--g-stroke:rgba(255,255,255,.8);
+  --g-solid:#2b2018;--g-on-solid:#fff4e0;--g-accent:#c4592b;--g-butter:#f4dc8f;
+  --g-line:rgba(43,32,24,.1);--g-dot-off:rgba(43,32,24,.14);
+  --g-blur:26px;
+}
+:root[data-theme=dark]{
+  --g-bg1:#1c1612;--g-bg2:#17120f;--g-bg3:#110f0c;
+  --g-blobA:#b8662f;--g-blobB:#5f7a3e;--g-blobC:#8a5a2a;
+  --g-ink:#f8ecd9;--g-ink2:rgba(248,236,217,.76);--g-ink3:rgba(248,236,217,.52);
+  --g-fill:linear-gradient(158deg,rgba(104,88,76,.54),rgba(46,37,31,.46));
+  --g-fill-bar:linear-gradient(158deg,rgba(64,52,44,.84),rgba(26,20,16,.76));
+  --g-e1:rgba(255,255,255,.4);--g-e2:rgba(255,255,255,.06);--g-e3:rgba(255,255,255,.18);
+  --g-shadow:0 24px 44px -16px rgba(0,0,0,.75);
+  --g-chip:rgba(255,255,255,.08);--g-chip-on:rgba(255,255,255,.18);--g-stroke:rgba(255,255,255,.14);
+  --g-solid:#f8ecd9;--g-on-solid:#2b2018;--g-accent:#f2a86e;--g-butter:#eacb7a;
+  --g-line:rgba(255,255,255,.09);--g-dot-off:rgba(248,236,217,.16);
+}
+/* 把站点原有变量接到玻璃色板，未被下面规则覆盖的元素也会跟着变色 */
+:root{--bg:var(--g-bg1);--text:var(--g-ink);--sub:var(--g-ink2);--muted:var(--g-ink3);--accent:var(--g-accent);--line:var(--g-line);--soft:var(--g-chip);--surface:var(--g-chip-on);--chrome:var(--g-fill-bar)}
+:root[data-theme=dark]{--surface:rgba(48,40,34,.92)}
+
+/* ---------- 页面底：渐变 + 三团柔光 ---------- */
+html{background:var(--g-bg2)}
+body{background:linear-gradient(172deg,var(--g-bg1),var(--g-bg2) 46%,var(--g-bg3));background-attachment:fixed;color:var(--g-ink);position:relative}
+body:before,body:after{content:'';position:fixed;z-index:-1;border-radius:50%;filter:blur(64px);pointer-events:none;opacity:.78}
+body:before{width:46vmax;height:46vmax;left:-14vmax;top:14vh;background:var(--g-blobA)}
+body:after{width:40vmax;height:40vmax;right:-14vmax;bottom:-6vmax;background:var(--g-blobB)}
+:root[data-theme=dark] body:before,:root[data-theme=dark] body:after{opacity:.42}
+
+/* ---------- 玻璃材质：描边用 mask 画渐变 1px 光边 ---------- */
+.album-art,.mini-player,.sheet,.player-sheet,.category-tabs,.search,.tracks,.reading-modes,.appearance,.desktop-now{
+  -webkit-backdrop-filter:blur(var(--g-blur)) saturate(1.6);backdrop-filter:blur(var(--g-blur)) saturate(1.6)}
+.sheet,.mini-player,.search,.appearance,.category-tabs,.tracks{position:relative}
+.mini-player{position:fixed}
+.sheet,.mini-player,.search,.appearance,.category-tabs,.tracks,.player-sheet,.desktop-now{
+  background:var(--g-fill);box-shadow:var(--g-shadow),inset 0 1px 0 var(--g-e1);border:0}
+.mini-player,.sheet{background:var(--g-fill-bar)}
+.sheet:before,.mini-player:before,.search:before,.appearance:before,.category-tabs:before,.tracks:before,.desktop-now:before{
+  content:'';position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;z-index:1;
+  background:linear-gradient(150deg,var(--g-e1),var(--g-e2) 40%,var(--g-e2) 64%,var(--g-e3));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask-composite:exclude}
+dialog::backdrop{background:rgba(40,26,14,.34);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+:root[data-theme=dark] dialog::backdrop{background:rgba(0,0,0,.5)}
+
+/* ---------- 顶栏 ---------- */
+.topbar{border-bottom:0}
+.appearance{padding:3px;border-radius:24px}
+.appearance button[aria-pressed=true]{background:var(--g-chip-on);color:var(--g-ink);box-shadow:0 2px 6px rgba(80,50,20,.2)}
+
+/* ---------- 绘本：保留 3D 场景，只换承托它的玻璃壳 ---------- */
+.album-art,.album-art.storybook{border-radius:30px;background:var(--g-fill);box-shadow:var(--g-shadow),inset 0 0 0 1px var(--g-stroke),inset 0 1px 0 var(--g-e1)}
+.album-art .book-poster{border-radius:inherit}
+.album-caption{padding:0 4px;color:var(--g-ink2)}
+.album-actions button{border-radius:24px;height:50px;font-weight:700}
+.album-actions .primary{background:var(--g-solid);color:var(--g-on-solid);box-shadow:0 12px 20px -8px rgba(40,24,10,.5),inset 0 1px 0 rgba(255,255,255,.25)}
+.album-actions .secondary{background:var(--g-chip);color:var(--g-ink);box-shadow:inset 0 0 0 1px var(--g-stroke)}
+.page-arrow{background:var(--g-chip)!important;color:var(--g-ink)!important;box-shadow:inset 0 0 0 1px var(--g-stroke)!important}
+.chapter-dots button:before{background:var(--g-ink)!important}
+.book-switch{color:var(--g-ink)}
+
+/* ---------- 内容列表 ---------- */
+.library-heading h2{font-weight:800;letter-spacing:-.8px}
+.category-tabs{gap:6px;border-radius:22px;padding:5px;margin-bottom:14px}
+.category-tabs button{flex:1;justify-content:center;height:40px;padding:0 10px;border-radius:17px;color:var(--g-ink2);font-weight:700}
+.category-tabs button[aria-pressed=true]{background:var(--g-chip-on);color:var(--g-ink);box-shadow:0 4px 10px -3px rgba(80,50,20,.22),inset 0 0 0 1px var(--g-stroke)}
+.category-tabs button[aria-pressed=true]:after{display:none}
+.search{border-radius:22px;height:46px;margin-bottom:16px;color:var(--g-ink3)}
+.search input{color:var(--g-ink)}
+.tracks{border-radius:28px;padding:6px 8px;margin-top:6px}
+.track-row{border-bottom:0;border-radius:20px;padding:10px 10px;gap:13px;margin:1px 0}
+.track-row+.track-row:before{content:'';position:absolute;left:68px;right:12px;top:-1px;height:1px;background:var(--g-line)}
+.track-row[aria-current=true]{background:var(--g-chip-on);box-shadow:inset 0 0 0 1px var(--g-stroke),0 8px 16px -10px rgba(80,50,20,.3)}
+.track-row[aria-current=true]+.track-row:before,.track-row[aria-current=true]:before{display:none}
+.track-art{border-radius:14px;width:46px;height:46px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.6),0 6px 10px -5px rgba(80,50,20,.35)}
+.track-title{font-weight:700;letter-spacing:-.2px}
+.track-row[aria-current=true] .track-title{color:var(--g-accent)}
+.track-meta{color:var(--g-ink3);font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:10.5px}
+.track-length{font-family:ui-monospace,'SF Mono',Menlo,monospace;color:var(--g-ink2)}
+.new-badge{background:var(--g-butter)!important;color:#2b2018!important;font-weight:800;border-radius:7px;padding:2px 6px}
+.list-caption{color:var(--g-ink3)}
+
+/* ---------- 迷你播放条 ---------- */
+.mini-player{border-radius:32px;height:72px}
+.mini-art{border-radius:17px}
+.mini-info>#mini-title{font-weight:700}
+.mini-controls #play{width:48px;height:48px;border-radius:50%;background:var(--g-solid);color:var(--g-on-solid);box-shadow:0 10px 18px -8px rgba(40,24,10,.55),inset 0 1px 0 rgba(255,255,255,.25)}
+.mini-rail{background:var(--g-line);height:2.5px;border-radius:2px}
+.mini-rail span{background:var(--g-accent)}
+
+/* ---------- 弹层 ---------- */
+.sheet{border-radius:32px}
+.sheet>button{border-radius:18px;height:52px}
+.sheet>button[aria-pressed=true]{background:var(--g-chip-on);color:var(--g-ink);box-shadow:inset 0 0 0 1px var(--g-stroke)}
+.sheet>button[aria-pressed=true] .icon{color:var(--g-accent)}
+.handle{background:var(--g-ink3)}
+
+/* ---------- 全屏播放器 ---------- */
+.player-sheet{background:var(--g-fill-bar),linear-gradient(172deg,var(--g-bg1),var(--g-bg2) 50%,var(--g-bg3))}
+.player-sheet:after{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(60% 40% at 15% 60%,var(--g-blobA),transparent 70%),radial-gradient(50% 36% at 90% 90%,var(--g-blobC),transparent 70%);opacity:.5}
+.player-sheet[open]{isolation:isolate}
+.player-head button{background:var(--g-chip);border-radius:50%;box-shadow:inset 0 0 0 1px var(--g-stroke);color:var(--g-ink)}
+.player-copy h2{font-weight:800;letter-spacing:-.8px}
+.player-disc{box-shadow:0 30px 40px -18px rgba(90,52,18,.55),inset 0 0 0 1px rgba(255,255,255,.14)}
+.reading-modes{background:var(--g-chip);box-shadow:inset 0 0 0 1px var(--g-stroke)}
+.reading-modes button[aria-pressed=true]{background:var(--g-chip-on);color:var(--g-ink);box-shadow:0 2px 6px rgba(80,50,20,.18)}
+#reader-follow[aria-pressed=true]{color:var(--g-accent);font-weight:700}
+.player-reader{border-radius:24px}
+.player-sheet[data-reading=full] .player-reader{background:var(--g-fill);box-shadow:inset 0 0 0 1px var(--g-stroke)}
+.reader-cue.active{color:var(--g-accent)}
+.seek{height:6px;border-radius:3px;background:linear-gradient(to right,var(--g-ink) var(--progress,5%),var(--g-dot-off) var(--progress,5%))}
+.seek::-webkit-slider-thumb{width:16px;height:16px;background:var(--g-solid);box-shadow:0 0 0 5px rgba(196,89,43,.24),0 3px 6px rgba(0,0,0,.25)}
+.seek::-moz-range-thumb{width:16px;height:16px;border:0;background:var(--g-solid);box-shadow:0 0 0 5px rgba(196,89,43,.24)}
+.player-controls #player-play{width:68px;height:68px;background:var(--g-solid);color:var(--g-on-solid);box-shadow:0 14px 22px -8px rgba(40,24,10,.55),inset 0 1px 0 rgba(255,255,255,.25)}
+.player-options{border-top:0;padding:6px;border-radius:26px;background:var(--g-fill-bar);box-shadow:var(--g-shadow),inset 0 0 0 1px var(--g-stroke)}
+
+/* ---------- 点击反馈：玻璃按下时轻微下沉 ---------- */
+.track-row:active,.category-tabs button:active,.sheet>button:active{transform:scale(.985)}
+
+/* ---------- 凌晨 02:00–05:00：缓慢呼吸的暖光，只在 data-bedtime=true 时出现 ---------- */
+body:has(#album-art[data-bedtime=true]):after{opacity:.55;animation:g-breathe 9s ease-in-out infinite}
+@keyframes g-breathe{0%,100%{transform:scale(1);opacity:.4}50%{transform:scale(1.12);opacity:.62}}
+
+/* ---------- 降级：不支持 backdrop-filter、开启减少动效/减少透明度时，退回近乎不透明的色块 ---------- */
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  :root{--g-fill:rgba(255,250,240,.96);--g-fill-bar:rgba(250,242,228,.98)}
+  :root[data-theme=dark]{--g-fill:rgba(52,44,38,.97);--g-fill-bar:rgba(34,28,24,.98)}
+}
+@media (prefers-reduced-transparency:reduce){
+  :root{--g-fill:rgba(255,250,240,.97);--g-fill-bar:rgba(250,242,228,.99)}
+  :root[data-theme=dark]{--g-fill:rgba(52,44,38,.98);--g-fill-bar:rgba(34,28,24,.99)}
+  .album-art,.mini-player,.sheet,.player-sheet,.category-tabs,.search,.tracks,.reading-modes,.appearance,.desktop-now{-webkit-backdrop-filter:none;backdrop-filter:none}
+}
+@media (prefers-reduced-motion:reduce){body:after{animation:none!important}}
+
+/* ---------- 手机：模糊减一档以保帧率，列表条更紧凑 ---------- */
+@media (max-width:899px){
+  :root{--g-blur:20px}
+  .mini-player{border-radius:30px;height:68px}
+  .category-tabs button{height:38px}
+  .tracks{padding:4px 6px}
+}
+@media (min-width:900px){.mini-player{border-radius:34px}}
+
+/* ---------- 全屏播放器顶栏：左收起、右分享，中间标题居中 ---------- */
+.player-head{display:grid;grid-template-columns:44px 1fr auto;justify-content:initial;align-items:center;gap:8px;min-height:44px}
+.player-head .head-title{grid-column:2;justify-self:center;font-size:14px;font-weight:700;letter-spacing:.02em;color:var(--g-ink);pointer-events:none}
+.player-head button{width:44px;height:44px;background:transparent;box-shadow:none;border-radius:50%}
+.player-head button:active{background:var(--g-chip)}
+.player-head .head-close{grid-column:1;grid-row:1}
+.player-head #share-story{grid-column:3;grid-row:1}
+.player-head #player-queue{display:none}

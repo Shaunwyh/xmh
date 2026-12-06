@@ -244,6 +244,7 @@ def main():
     sub.add_parser('check')
     serve = sub.add_parser('serve')
     serve.add_argument('--port', type=int, default=8787)
+    serve.add_argument('--host', default='127.0.0.1')
     sync = sub.add_parser('sync-share-pages')
     sync.add_argument('--check', action='store_true')
     cat = sub.add_parser('catalog')
@@ -260,9 +261,9 @@ def main():
     elif args.command == 'export-subtitles':
         export_subtitles(args.output)
     else:
-        print(f'Preview: http://127.0.0.1:{args.port}/ (Ctrl+C to stop)', flush=True)
+        print(f'Preview: http://{args.host}:{args.port}/ (Ctrl+C to stop)', flush=True)
         try:
-            ThreadingHTTPServer(('127.0.0.1', args.port), RangeHandler).serve_forever()
+            ThreadingHTTPServer((args.host, args.port), RangeHandler).serve_forever()
         except KeyboardInterrupt:
             pass
 
