@@ -33,6 +33,7 @@ export function createStoryScene(id,phase,api){
    }
   };
   props.tap=(p,calm)=>{const b=Math.sin(p*Math.PI);star.scale.setScalar(1+b*(calm?.1:.35));lamp.rotation.z+=b*.18;};
+  props.nodes={star:star.parent,lamp,grass};
  }
  if(id==='rain'){
   princess.position.set(phase===0?1:phase===2?1.05:phase===3?1.65:1.35,.35,.55);
@@ -65,6 +66,7 @@ export function createStoryScene(id,phase,api){
    for(let i=0;i<32;i++){const travel=((still?.36:t*(phase===4?.2:.48))+i*.117)%1;dummy.position.set(-3.65+(i*1.618%7.2)-travel*.13,3.9-travel*2.4,-.23+(i%3)*.11);dummy.rotation.z=-.18;dummy.updateMatrix();drops.setMatrixAt(i,dummy.matrix);}drops.instanceMatrix.needsUpdate=true;
   };
   props.tap=(p,calm)=>{const b=Math.sin(p*Math.PI);umbrella.rotation.z+=b*(calm?.05:.15);ripples.forEach(r=>r.scale.setScalar(1+b*.5));};
+  props.nodes={umbrella,puddle,ripples,splash,prints,rain};
  }
  if(id==='picnic'){
   princess.position.set(phase===2?2.05:.65,.35,.35);
@@ -87,6 +89,7 @@ export function createStoryScene(id,phase,api){
   const recipe=group(-.1,1.55);recipe.rotation.z=.12;cut(rectShape(.43,.58,.02),colors.white,recipe,0,.02,.05);for(let i=0;i<4;i++)line([[-.14,.15+i*.1,.1],[.14,.15+i*.1,.1]],colors.gold,recipe,.006);
   props.update=(t,still)=>{if(still)return;if(phase===1){bowl.rotation.z=Math.sin(t*2)*.09;princess.rotation.z+=Math.sin(t*2)*.035;flour.forEach((f,i)=>f.position.y=.88+Math.abs(Math.sin(t+i))*.2);}if(phase===2)princess.rotation.z+=Math.sin(t*.7)*.035;if(phase===3)cake.rotation.z=Math.sin(t*.65)*.035;if(phase>=4)steam.forEach((p,i)=>p.scale.y=.7+Math.sin(t+i)*.2);};
   props.tap=(p,calm)=>{const b=Math.sin(p*Math.PI);cake.position.y+=b*(calm?.03:.09);bowl.rotation.z+=b*.12;};
+  props.nodes={table,bowl,cake,oven,cup,box,recipe,flour};
  }
  if(id==='garden'){
   princess.position.set(phase===4?.65:.3,.35,.6);
@@ -110,6 +113,7 @@ export function createStoryScene(id,phase,api){
    if(phase===1||phase===6){can.rotation.z=-.16+(still?0:Math.sin(t*.7)*.03);droplets.forEach((d,i)=>{const fall=((still?.4:t*.7)+i*.24)%1;d.position.y=1.38-fall*.54;d.position.x=.58+fall*.32;});}
   };
   props.tap=(p,calm)=>{const b=Math.sin(p*Math.PI);blossom.rotation.z+=b*(calm?.03:.13);if(phase===6)petals.rotation.z+=b*.2;};
+  props.nodes={pot,blossom,petals,can,droplets,sign};
  }
  if(id==='paper-plane'){
   princess.position.set(phase===3?1.25:.65,.35,.55);
@@ -156,6 +160,7 @@ export function createStoryScene(id,phase,api){
    if(phase===5){ribbon.rotation.z=Math.sin(t*1.1)*.1;princess.rotation.z+=Math.sin(t*.8)*.025;}
   };
   props.tap=(p,calm)=>{const b=Math.sin(p*Math.PI);plane.position.y+=b*(calm?.04:phase===3?.25:.32);plane.position.x+=b*(calm?.03:.25);plane.rotation.z+=Math.sin(p*Math.PI*2)*(calm?.03:.18);if(phase<2)note.rotation.z=-.09+b*.1;};
+  props.nodes={desk,note,pencil,plane,wing,ribbon,trails};
  }
  if(id==='little-joys'){
   princess.position.set(phase===4?.7:.55,.35,.55);
@@ -199,6 +204,7 @@ export function createStoryScene(id,phase,api){
    glints.forEach((s,i)=>s.scale.setScalar(.8+Math.sin(t*.8+i)*.2));
   };
   props.tap=(p,calm)=>{const b=Math.sin(p*Math.PI);jar.rotation.z+=Math.sin(p*Math.PI*2)*(calm?.025:.09);caught.position.y+=b*(calm?.04:.22);rotor.rotation.z+=p*Math.PI*(calm?.25:2);bread.position.y+=b*(calm?.02:.1);};
+  props.nodes={jar,lid,joyLeaf,slips,falling,caught,mill,rotor,bread,steam};
  }
  return props;
 }

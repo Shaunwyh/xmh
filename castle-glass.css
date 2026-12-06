@@ -150,11 +150,10 @@ body:has(#album-art[data-bedtime=true]):after{opacity:.55;animation:g-breathe 9s
 }
 @media (min-width:900px){.mini-player{border-radius:34px}}
 
-/* ---------- 全屏播放器顶栏：左收起、右分享，中间标题居中 ---------- */
-.player-head{display:grid;grid-template-columns:44px 1fr auto;justify-content:initial;align-items:center;gap:8px;min-height:44px}
+/* ---------- 全屏播放器顶栏：左侧收起，中间标题居中 ---------- */
+.player-head{display:grid;grid-template-columns:44px 1fr 44px;justify-content:initial;align-items:center;gap:8px;min-height:44px}
 .player-head .head-title{grid-column:2;justify-self:center;font-size:14px;font-weight:700;letter-spacing:.02em;color:var(--g-ink);pointer-events:none}
 .player-head button{width:44px;height:44px;background:transparent;box-shadow:none;border-radius:50%}
 .player-head button:active{background:var(--g-chip)}
 .player-head .head-close{grid-column:1;grid-row:1}
-.player-head #share-story{grid-column:3;grid-row:1}
 .player-head #player-queue{display:none}

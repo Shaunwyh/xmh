@@ -155,23 +155,6 @@ import {isRecentUpload, formatLibraryTimestamp, RECENT_UPLOAD_MS} from './castle
     if(!player.open){if(push&&!location.hash.startsWith('#listen='))history.pushState({castlePlayer:true},'','#listen='+encodeURIComponent(current.id));showDialog(player);document.body.classList.add('player-open');}
     requestAnimationFrame(()=>refreshReader(playbackPosition(),true));
   }
-  async function shareCurrentStory() {
-    if(!current)return;
-    const url=new URL('share/'+encodeURIComponent(current.id)+'/',document.baseURI).href;
-    const excerpt=(current.cues||[]).slice(0,3).map(c=>c.text).join('').slice(0,150);
-    if(navigator.share&&!/MicroMessenger/i.test(navigator.userAgent)) {
-      try {await navigator.share({title:current.title,text:excerpt,url});return;}
-      catch(e) {if(e.name==='AbortError')return;}
-    }
-    let copied=false;
-    try {await navigator.clipboard.writeText(url);copied=true;} catch (_) {}
-    if(!copied) {
-      const field=document.createElement('textarea');field.value=url;field.setAttribute('readonly','');field.style.cssText='position:fixed;left:-9999px;top:0;opacity:0';document.body.append(field);field.select();
-      try {copied=document.execCommand('copy');} catch (_) {} field.remove();
-    }
-    notify(copied?'这篇内容的专属链接已复制，可以发给朋友了。':'请复制这个故事链接：'+url);
-  }
-  $('share-story').addEventListener('click',shareCurrentStory);
   player.addEventListener('close',() => {
     document.body.classList.remove('player-open');if(closingFromHistory){closingFromHistory=false;return;}
     if(location.hash.startsWith('#listen=')){if(history.state?.castlePlayer)history.back();else history.replaceState(null,'',location.pathname+location.search);}

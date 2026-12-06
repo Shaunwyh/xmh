@@ -38,11 +38,11 @@ claude
 | 文件 | 职责 |
 | --- | --- |
 | `index.html` | 首页、内容列表、迷你播放器、所有 dialog 的页面结构与分享元信息 |
-| `castle.css` / `castle-glass.css` | 全站布局和玻璃质感日夜主题；沿用 Claude Code 的 `glass-3` UI |
-| `player-app.js` | 音频、字幕、队列、分类、排序、搜索、倍速、循环、分享与本地偏好 |
+| `castle.css` / `castle-glass.css` | 全站布局和玻璃质感日夜主题；沿用 Claude Code 的 `glass-4` UI |
+| `player-app.js` | 音频、字幕、队列、分类、排序、搜索、倍速、循环与本地偏好 |
 | `library-data.js` | 所有音频元数据及完整同步字幕；UI 改版时保留 |
 | `*.mp3` | 库中的原音频，全部在项目根目录 |
-| `castle-book*.js/css` | 首页折纸书：数据、翻页、角色、场景与交互 |
+| `castle-book*.js/css` | 首页折纸书：数据、翻页、分层纸偶、逐幕动作、场景与交互 |
 | `castle-clock.js` / `castle-time.js` | 北京时间时钟与催睡、上传时间与 6 小时新标记 |
 | `castle-dialogs.js/css` | 共用弹窗锁定、滚动恢复、微信工具栏伸缩时的高度稳定 |
 | `assets/` / `vendor/` | 本地图片、分享封面、字体、Three.js 与许可证 |

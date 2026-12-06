@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="460" height="700" viewBox="0 0 460 700"><defs>
+ <linearGradient id="hair" x2="1" y2="1"><stop stop-color="#80543d" /><stop offset="1" stop-color="#513b30" /></linearGradient>
+ <linearGradient id="dress" x1="0" y1="0" x2="1" y2=".4"><stop stop-color="#d4a094" /><stop offset=".52" stop-color="#c18d80" /><stop offset="1" stop-color="#ae776b" /></linearGradient>
+ <radialGradient id="face"><stop stop-color="#f5d9b5" /><stop offset="1" stop-color="#e8bd98" /></radialGradient>
+ <linearGradient id="gold" x2="1" y2="1"><stop stop-color="#e8cd8b" /><stop offset="1" stop-color="#bc9659" /></linearGradient>
+</defs>
+
+<g stroke="#fff7e4" stroke-width="15" stroke-linejoin="round" paint-order="stroke fill"><path fill="url(#hair)" d="M110 210C97 96 155 76 229 80c96-3 139 58 124 161l10 164c-31 50-230 47-265 5z" />
+ </g></svg>

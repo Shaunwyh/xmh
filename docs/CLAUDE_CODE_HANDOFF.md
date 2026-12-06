@@ -2,7 +2,7 @@
 
 ## 当前状态
 
-产品是「迷湖公主的蛋糕城堡」，正式地址 <https://shaunwyh.github.io/xmh/>。当前 UI 为 `castle-28-cheer-books` 加 Claude Code 的 `castle-glass.css?v=glass-3` 玻璃质感层（基线 `88ca3e4`），内容资源版本 `castle-28-dreamtalk-20261207`，播放器版本 `castle-27-fox-20261201`。最新音频为故事 35《小蛋糕公主恢复了吗》，id `cake-princess-recovered`。
+产品是「迷湖公主的蛋糕城堡」，正式地址 <https://shaunwyh.github.io/xmh/>。当前 UI 为 `castle-29-scenes`，沿用 Claude Code 的玻璃质感层 `castle-glass.css?v=glass-4`，内容资源版本 `castle-28-dreamtalk-20261207`，播放器版本 `castle-29-no-share`。最新音频为故事 35《小蛋糕公主恢复了吗》，id `cake-princess-recovered`。
 
 38 份 MP3、7,935 段 cues 已提交 GitHub；原音频约 653 MB，项目工作文件约 674 MB。完整目录或浅克隆都能直接开发；无需从聊天记录重新拼文件。内容清单及每份原音频的 SHA-256 在 `docs/content-catalog.json`。
 
@@ -21,7 +21,8 @@ index.html
       ├─ castle-book-ui.js → 切书 / 翻页 / 阅读记录
       │   ├─ castle-clock.js → 北京时间 / 02:00–05:00 催睡
       │   └─ castle-dialogs.js → 同一个共享模块
-      └─ castle-book-scenes.js → 星灯 / 雨 / 蛋糕 / 花园道具
+      ├─ castle-book-scenes.js → 星灯 / 雨 / 蛋糕 / 花园道具
+      └─ castle-book-motion.js → 40 幕独立动作 / 分层纸偶姿态 / 道具联动
 ```
 
 这是代码调用索引，非新增业务流程。
@@ -61,6 +62,8 @@ index.html
 
 六本是《把星星带回家》7 幕、《雨停之前》6 幕、《给自己的下午茶》6 幕、《等一朵花醒来》7 幕、《把烦恼折成纸飞机》7 幕、《收集一点小开心》7 幕。它们是首页视觉故事，与 38 篇录音库分开，不能将 40 幕误算成新增音频。
 
+公主由头部、身体、左右手臂四层原画组成，关节围绕肩部/颈部转动。每幕以独立场景时间驱动动作，翻回该页会重新开始；每帧先还原场景基准变换，再计算姿态，避免位移和旋转累积。减少动效时保留该幕具有区别的静态构图，凌晨仍显示催睡提示，动作放慢。
+
 `BOOKS` 只追加，保留旧幕索引与备用图片地址；`sequence` 是固定编号，封面通过 `newestBooks()` 按 `publishedAt` 倒序，同时间按编号倒序。新书复用音频的 6 小时规则，时间到自动移除「新」，回到前台时重算。首次访问默认最新书，已有所选书和阅读位置保留。
 
 交互事件：`book-request` 请求翻页/切书，`book-chapter` 通知当前页，`book-character` 请求角色动作，`book-appearance` 更新夜间/催睡状态，`castle-clock-change` 更新时间段。`window.castleStorybook.state` 提供测试状态。
@@ -70,6 +73,8 @@ index.html
 ## 独立分享页与缓存
 
 `share/share-index.json` 对应所有 38 篇的专属链接、简介和封面。每篇 `share/{id}/index.html` 保留静态 head，`castle-shared-story` meta 指定打开哪个播放器；body 与主页一致，`<base href="../../">` 保证相对资源正确。
+
+播放页已按用户要求移除分享图标和分享/复制绑定，网页不尝试调起微信原生分享窗口。现有独立分享地址与元信息继续有效。
 
 主页分享用主页标题、简介和封面；单篇分享用这篇内容的标题、简介与 `assets/share/story-cards/{id}.jpg`。`#listen=id` 可以打开播放器，但 hash 不会作为独立的服务端分享元信息页面。
 

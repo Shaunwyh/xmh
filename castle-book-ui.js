@@ -78,7 +78,7 @@ function renderChapter(next,{remember=true}={}){
   document.getElementById('book-previous').disabled=page.pageIndex===0;
   document.getElementById('book-next').disabled=isEnd;
   const end=document.getElementById('book-ending');end.hidden=!isEnd;
-  const image=document.getElementById('book-fallback-art');image.src=`assets/storybook/solo/spread-${index}.webp`;image.alt=`${book.title}：${page.title}`;
+  const image=document.getElementById('book-fallback-art');image.src=`assets/storybook/solo/spread-${index}.webp?v=castle-29-scenes`;image.alt=`${book.title}：${page.title}`;
   const copy=document.querySelector('.book-chapter-copy');copy.classList.remove('changing');requestAnimationFrame(()=>copy.classList.add('changing'));
   saved.selected=book.id;if(remember)saved.positions[book.id]=page.pageIndex;try{localStorage.setItem(storageKey,JSON.stringify(saved));}catch{}
   renderLibrary();

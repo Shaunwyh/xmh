@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="460" height="700" viewBox="0 0 460 700"><defs>
+ <linearGradient id="hair" x2="1" y2="1"><stop stop-color="#80543d" /><stop offset="1" stop-color="#513b30" /></linearGradient>
+ <linearGradient id="dress" x1="0" y1="0" x2="1" y2=".4"><stop stop-color="#d4a094" /><stop offset=".52" stop-color="#c18d80" /><stop offset="1" stop-color="#ae776b" /></linearGradient>
+ <radialGradient id="face"><stop stop-color="#f5d9b5" /><stop offset="1" stop-color="#e8bd98" /></radialGradient>
+ <linearGradient id="gold" x2="1" y2="1"><stop stop-color="#e8cd8b" /><stop offset="1" stop-color="#bc9659" /></linearGradient>
+</defs>
+
+<g stroke="#fff7e4" stroke-width="15" stroke-linejoin="round" paint-order="stroke fill"><path fill="url(#dress)" d="M188 355h87c4 113 47 166 76 264-32 39-201 40-239 0 29-108 71-172 76-264z" />
+ <path fill="#f4e7cc" d="M170 296c31-13 89-13 120 0l17 62-37 35h-86l-32-38z" />
+ </g><path fill="#fff3d9" d="M168 301q23-17 38-8l25 33 25-33q21-7 39 8l-14 26-31 5-18 27-22-27-31-4z" />
+<path fill="url(#gold)" d="M183 385h91l3 12h-97z" />
+<path d="m177 447-32 149m60-170-13 188m64-183 18 181m4-170 39 153" fill="none" stroke="#e8bdb0" stroke-width="5" opacity=".43" />
+<path d="M123 613c62 22 156 22 216 0" fill="none" stroke="#e3c88d" stroke-width="5" />
+<g fill="#edce96"><circle cx="161" cy="603" r="3" /><circle cx="196" cy="611" r="3" /><circle cx="233" cy="613" r="3" /><circle cx="270" cy="611" r="3" /><circle cx="306" cy="603" r="3" /></g>
+</svg>
