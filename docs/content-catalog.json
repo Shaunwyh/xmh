@@ -798,6 +798,27 @@
       "audioSHA256": "1e6f0ac3417e609cb6c3fa568b581dab9949d035d0a9f61fd7a67a6a9a1254ce",
       "audioURL": "https://shaunwyh.github.io/xmh/cake-princess-recovered.mp3",
       "shareURL": "https://shaunwyh.github.io/xmh/share/cake-princess-recovered/"
+    },
+    {
+      "id": "chick-chick-goodnight",
+      "title": "小鸡小鸡咯咯哒",
+      "category": "story",
+      "sequence": 36,
+      "duration": 1169.737125,
+      "audio": "chick-chick-goodnight.mp3",
+      "palette": [
+        "#bba1a8",
+        "#81938a"
+      ],
+      "fileDate": "2026-12-08",
+      "fileTimestamp": "2026-12-08T01:55:31+08:00",
+      "dateKind": "acquired",
+      "publishedAt": "2026-12-08T02:14:15+08:00",
+      "cueCount": 501,
+      "audioBytes": 28073741,
+      "audioSHA256": "ca25f0eb733e388870021913b3fe07ca09b1964fd422ba43bf526db1d49c703f",
+      "audioURL": "https://shaunwyh.github.io/xmh/chick-chick-goodnight.mp3",
+      "shareURL": "https://shaunwyh.github.io/xmh/share/chick-chick-goodnight/"
     }
   ]
 }
