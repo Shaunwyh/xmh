@@ -819,6 +819,27 @@
       "audioSHA256": "ca25f0eb733e388870021913b3fe07ca09b1964fd422ba43bf526db1d49c703f",
       "audioURL": "https://shaunwyh.github.io/xmh/chick-chick-goodnight.mp3",
       "shareURL": "https://shaunwyh.github.io/xmh/share/chick-chick-goodnight/"
+    },
+    {
+      "id": "bento-princess",
+      "title": "小便当公主",
+      "category": "story",
+      "sequence": 37,
+      "duration": 402.520792,
+      "audio": "bento-princess.mp3",
+      "palette": [
+        "#bba1a8",
+        "#81938a"
+      ],
+      "fileDate": "2026-12-09",
+      "fileTimestamp": "2026-12-09T03:09:44+08:00",
+      "dateKind": "acquired",
+      "publishedAt": "2026-12-09T03:16:14+08:00",
+      "cueCount": 140,
+      "audioBytes": 9660549,
+      "audioSHA256": "86e0d4f603694d07cc9ed9ffd3697d33acbb22bc402b7b61c031cad62f45b722",
+      "audioURL": "https://shaunwyh.github.io/xmh/bento-princess.mp3",
+      "shareURL": "https://shaunwyh.github.io/xmh/share/bento-princess/"
     }
   ]
 }
