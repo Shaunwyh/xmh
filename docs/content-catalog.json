@@ -840,6 +840,27 @@
       "audioSHA256": "86e0d4f603694d07cc9ed9ffd3697d33acbb22bc402b7b61c031cad62f45b722",
       "audioURL": "https://shaunwyh.github.io/xmh/bento-princess.mp3",
       "shareURL": "https://shaunwyh.github.io/xmh/share/bento-princess/"
+    },
+    {
+      "id": "feelings-no-bad-weather",
+      "title": "情绪没有坏天气",
+      "category": "story",
+      "sequence": 38,
+      "duration": 400.195917,
+      "audio": "feelings-no-bad-weather.mp3",
+      "palette": [
+        "#a3b5c3",
+        "#d7ac82"
+      ],
+      "fileDate": "2026-12-10",
+      "fileTimestamp": "2026-12-10T00:25:05+08:00",
+      "dateKind": "acquired",
+      "publishedAt": "2026-12-10T00:29:45+08:00",
+      "cueCount": 153,
+      "audioBytes": 9604752,
+      "audioSHA256": "742233d573f42625e3e2605684befc066e61ed6b6e42329c54094ae9e33f5544",
+      "audioURL": "https://shaunwyh.github.io/xmh/feelings-no-bad-weather.mp3",
+      "shareURL": "https://shaunwyh.github.io/xmh/share/feelings-no-bad-weather/"
     }
   ]
 }
