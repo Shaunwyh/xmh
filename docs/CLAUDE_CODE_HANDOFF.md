@@ -2,9 +2,9 @@
 
 ## 当前状态
 
-产品是「迷湖公主的蛋糕城堡」，正式地址 <https://shaunwyh.github.io/xmh/>。当前 UI 为 `castle-29-scenes`，沿用 Claude Code 的玻璃质感层 `castle-glass.css?v=glass-4`，本地内容资源版本 `castle-32-weather-20261210`，播放器版本 `castle-29-no-share`。本地最新音频为故事 38《情绪没有坏天气》，id `feelings-no-bad-weather`。
+产品是「迷湖公主的蛋糕城堡」，正式地址 <https://shaunwyh.github.io/xmh/>。当前 UI 为 `castle-29-scenes`，沿用 Claude Code 的玻璃质感层 `castle-glass.css?v=glass-4`，内容资源版本 `castle-32-weather-20261210`，播放器版本 `castle-29-no-share`。最新音频为故事 38《情绪没有坏天气》，id `feelings-no-bad-weather`。
 
-本地内容库有 41 份 MP3、8,729 段 cues；原音频约 700 MB，项目工作文件约 717 MB。内容清单及每份原音频的 SHA-256 在 `docs/content-catalog.json`。
+内容库有 41 份 MP3、8,729 段 cues；原音频约 700 MB，项目工作文件约 717 MB。内容清单及每份原音频的 SHA-256 在 `docs/content-catalog.json`。
 
 ## 当前代码如何工作
 
