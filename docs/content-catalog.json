@@ -861,6 +861,27 @@
       "audioSHA256": "742233d573f42625e3e2605684befc066e61ed6b6e42329c54094ae9e33f5544",
       "audioURL": "https://shaunwyh.github.io/xmh/feelings-no-bad-weather.mp3",
       "shareURL": "https://shaunwyh.github.io/xmh/share/feelings-no-bad-weather/"
+    },
+    {
+      "id": "dream-ferry-cat",
+      "title": "含妈妈量非常的高",
+      "category": "story",
+      "sequence": 39,
+      "duration": 451.761625,
+      "audio": "dream-ferry-cat.mp3",
+      "palette": [
+        "#8c9aae",
+        "#c9a385"
+      ],
+      "fileDate": "2026-12-11",
+      "fileTimestamp": "2026-12-11T02:18:20+08:00",
+      "dateKind": "acquired",
+      "publishedAt": "2026-12-11T02:21:07+08:00",
+      "cueCount": 162,
+      "audioBytes": 10842329,
+      "audioSHA256": "8bdd434172ce238d6067a35bf76faecd31ea6b314f6af5b9cc3843e1c2a06f78",
+      "audioURL": "https://shaunwyh.github.io/xmh/dream-ferry-cat.mp3",
+      "shareURL": "https://shaunwyh.github.io/xmh/share/dream-ferry-cat/"
     }
   ]
 }

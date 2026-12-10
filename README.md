@@ -5,7 +5,7 @@
 - 在线页面：<https://shaunwyh.github.io/xmh/>
 - 源码仓库：<https://github.com/Shaunwyh/xmh>
 - 默认及正式发布分支：`codex/next-letter`；GitHub Pages 从分支根目录发布。
-- 当前内容：41 篇，3 封信、38 个故事；41 个 MP3，8,729 段播放器字幕。
+- 当前内容：42 篇，3 封信、39 个故事；42 个 MP3，8,891 段播放器字幕。
 - 首页折纸书：6 本独立故事、40 幕；最近更新在前，上传 6 小时内显示「新」。
 - 技术：原生 HTML / CSS / JavaScript ES Modules、HTMLAudioElement、Three.js r170。没有后端、数据库、npm 构建或运行密钥要求。
 
@@ -31,7 +31,7 @@ cd xmh
 claude
 ```
 
-项目快照约 717 MB（十进制，主要是原音频），Git 仓库完整历史会更大。
+项目快照约 728 MB（十进制，主要是原音频），Git 仓库完整历史会更大。
 
 ## 文件入口
 
@@ -46,8 +46,8 @@ claude
 | `castle-clock.js` / `castle-time.js` | 北京时间时钟与催睡、上传时间与 6 小时新标记 |
 | `castle-dialogs.js/css` | 共用弹窗锁定、滚动恢复、微信工具栏伸缩时的高度稳定 |
 | `assets/` / `vendor/` | 本地图片、分享封面、字体、Three.js 与许可证 |
-| `share/{id}/index.html` | 41 个内容直达页，各自有独立分享标题、简介和封面 |
-| `subtitles/` | 最近 12 篇的独立 TXT/SRT/VTT；全部 41 篇字幕以 `library-data.js` 的 cues 为完整来源 |
+| `share/{id}/index.html` | 42 个内容直达页，各自有独立分享标题、简介和封面 |
+| `subtitles/` | 最近 13 篇的独立 TXT/SRT/VTT；全部 42 篇字幕以 `library-data.js` 的 cues 为完整来源 |
 
 ## 维护工具
 
