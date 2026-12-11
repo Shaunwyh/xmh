@@ -882,6 +882,27 @@
       "audioSHA256": "8bdd434172ce238d6067a35bf76faecd31ea6b314f6af5b9cc3843e1c2a06f78",
       "audioURL": "https://shaunwyh.github.io/xmh/dream-ferry-cat.mp3",
       "shareURL": "https://shaunwyh.github.io/xmh/share/dream-ferry-cat/"
+    },
+    {
+      "id": "good-dream",
+      "title": "做个好梦",
+      "category": "story",
+      "sequence": 40,
+      "duration": 1443.265292,
+      "audio": "good-dream.mp3",
+      "palette": [
+        "#947c9e",
+        "#8497a0"
+      ],
+      "fileDate": "2026-12-12",
+      "fileTimestamp": "2026-12-12T00:58:30+08:00",
+      "dateKind": "acquired",
+      "publishedAt": "2026-12-12T01:09:47+08:00",
+      "cueCount": 391,
+      "audioBytes": 34638417,
+      "audioSHA256": "e3128d1d2327254d3f4790d0c6e9a13c18ca5e1f01b2a3779c4d0be819a7f3d5",
+      "audioURL": "https://shaunwyh.github.io/xmh/good-dream.mp3",
+      "shareURL": "https://shaunwyh.github.io/xmh/share/good-dream/"
     }
   ]
 }
