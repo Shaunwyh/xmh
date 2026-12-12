@@ -903,6 +903,27 @@
       "audioSHA256": "e3128d1d2327254d3f4790d0c6e9a13c18ca5e1f01b2a3779c4d0be819a7f3d5",
       "audioURL": "https://shaunwyh.github.io/xmh/good-dream.mp3",
       "shareURL": "https://shaunwyh.github.io/xmh/share/good-dream/"
+    },
+    {
+      "id": "susu-petal-earrings",
+      "title": "舂鸡脚吃吧你",
+      "category": "story",
+      "sequence": 41,
+      "duration": 1016.346083,
+      "audio": "susu-petal-earrings.mp3",
+      "palette": [
+        "#9f94ac",
+        "#cea288"
+      ],
+      "fileDate": "2026-12-13",
+      "fileTimestamp": "2026-12-13T00:45:46+08:00",
+      "dateKind": "acquired",
+      "publishedAt": "2026-12-13T00:52:13+08:00",
+      "cueCount": 285,
+      "audioBytes": 24392356,
+      "audioSHA256": "e5fb05751e15f6378bbdbb7bc4fbf94524a369da9d79029f8c4482a627396f9e",
+      "audioURL": "https://shaunwyh.github.io/xmh/susu-petal-earrings.mp3",
+      "shareURL": "https://shaunwyh.github.io/xmh/share/susu-petal-earrings/"
     }
   ]
 }
