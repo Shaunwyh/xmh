@@ -2,7 +2,7 @@
 
 ## 当前状态
 
-产品是「迷湖公主的蛋糕城堡」，正式地址 <https://shaunwyh.github.io/xmh/>。当前 UI 为 `castle-29-scenes`，沿用 Claude Code 的玻璃质感层 `castle-glass.css?v=glass-4`，内容资源版本 `castle-37-moonlit-20261215`，播放器版本 `castle-34-volume`。最新音频为故事 42《月下惊鸿影疑似画中仙》，id `moonlit-princess`。
+产品是「迷湖公主的蛋糕城堡」，正式地址 <https://shaunwyh.github.io/xmh/>。当前 UI 为 `castle-29-scenes`，沿用 Claude Code 的玻璃质感层 `castle-glass.css?v=glass-4`，内容资源版本 `castle-37-moonlit-20261215`，播放器版本 `castle-38-player-footer`。最新音频为故事 42《月下惊鸿影疑似画中仙》，id `moonlit-princess`。
 
 内容库有 45 份 MP3、9,913 段 cues；原音频约 799 MB，项目工作文件约 817 MB。内容清单及每份原音频的 SHA-256 在 `docs/content-catalog.json`。
 
@@ -93,7 +93,7 @@ python3 tools/project.py check
 git diff --check
 ```
 
-本地服务器支持 Range，监听 `127.0.0.1`，无第三方依赖、无常驻安装。输入框当前通过 16px 字号和 viewport 配置防止意外缩放；弹窗用稳定高度和边界触摸处理，避免微信底栏收放带来布局跳动。重构时需实测这些场景，不靠直接删除滚动处理解决。
+本地服务器支持 Range，监听 `127.0.0.1`，无第三方依赖、无常驻安装。输入框当前通过 16px 字号和 viewport 配置防止意外缩放；弹窗用稳定高度和边界触摸处理。移动播放器按实际可视范围限制高度，底部播放与选项区域独立于可滚动正文，并避开设备安全区。重构时需实测这些场景，不靠直接删除滚动处理解决。
 
 本项目不要求采用 React/Next.js。可以改善代码组织；若引入构建工具，说明它解决的具体问题，并继续输出可部署到 GitHub Pages `/xmh/` 的静态文件。
 

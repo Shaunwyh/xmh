@@ -1,4 +1,4 @@
-import {showDialog} from './castle-dialogs.js?v=castle-26';
+import {showDialog} from './castle-dialogs.js?v=castle-38-player-footer';
 import {isRecentUpload, formatLibraryTimestamp, RECENT_UPLOAD_MS} from './castle-time.js?v=castle-19';
 
 (() => {

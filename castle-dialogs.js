@@ -1,7 +1,13 @@
 // One page lock is shared by stacked native dialogs. Browser chrome is outside
-// the page's control; freezing the dialog frame prevents its resize from reflowing content.
+// the page's control; keep a stable frame unless the visible viewport is smaller.
 let snapshot=null;
 const root=document.documentElement;
+const viewport=window.visualViewport;
+function updateVisibleBottom(){
+ if(!snapshot)return;
+ const bottom=viewport?.height>0 ? Math.min(innerHeight,viewport.height+viewport.offsetTop) : innerHeight;
+ root.style.setProperty('--dialog-visible-bottom',`${Math.floor(bottom)}px`);
+}
 function frameHeight(){
  if(!CSS.supports('height','100svh'))return Math.round(innerHeight);
  const probe=document.createElement('div');probe.style.cssText='position:fixed;height:100svh;width:0;visibility:hidden;pointer-events:none';document.body.append(probe);
@@ -11,6 +17,7 @@ function lockPage(){
  if(snapshot)return;
  snapshot={x:window.scrollX,y:window.scrollY,width:window.innerWidth,scrollBehavior:root.style.scrollBehavior};
  root.style.setProperty('--dialog-frame-height',`${frameHeight()}px`);
+ updateVisibleBottom();
  root.style.setProperty('--dialog-page-top',`${-snapshot.y}px`);
  root.style.setProperty('--dialog-scrollbar-gap',`${Math.max(0,innerWidth-root.clientWidth)}px`);
  root.style.scrollBehavior='auto';root.classList.add('dialog-open');
@@ -19,6 +26,7 @@ function unlockPage(){
  if(!snapshot||document.querySelector('dialog[open]'))return;
  const saved=snapshot;snapshot=null;root.classList.remove('dialog-open');
  root.style.removeProperty('--dialog-page-top');root.style.removeProperty('--dialog-scrollbar-gap');root.style.removeProperty('--dialog-frame-height');
+ root.style.removeProperty('--dialog-visible-bottom');
  window.scrollTo(saved.x,saved.y);requestAnimationFrame(()=>{if(!snapshot)root.style.scrollBehavior=saved.scrollBehavior;});
 }
 export function showDialog(dialog){
@@ -43,8 +51,14 @@ for(const dialog of document.querySelectorAll('dialog')){
  },{passive:false});
  dialog.addEventListener('touchend',()=>touch=null,{passive:true});dialog.addEventListener('touchcancel',()=>touch=null,{passive:true});
 }
-// A real rotation/width change gets a new frame; toolbar-only height changes do not.
+// Keep the stable frame across toolbar changes and recompute it on rotation.
 window.addEventListener('resize',()=>{
- if(!snapshot||Math.abs(innerWidth-snapshot.width)<2)return;
- snapshot.width=innerWidth;root.style.setProperty('--dialog-frame-height',`${frameHeight()}px`);
+ if(!snapshot)return;
+ if(Math.abs(innerWidth-snapshot.width)>=2){
+  snapshot.width=innerWidth;
+  root.style.setProperty('--dialog-frame-height',`${frameHeight()}px`);
+ }
+ updateVisibleBottom();
 },{passive:true});
+viewport?.addEventListener('resize',updateVisibleBottom,{passive:true});
+viewport?.addEventListener('scroll',updateVisibleBottom,{passive:true});

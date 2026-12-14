@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import {initialChapter} from './castle-book-ui.js?v=castle-29-scenes';
+import {initialChapter} from './castle-book-ui.js?v=castle-38-player-footer';
 import {BOOKS,SPREADS} from './castle-book-stories.js?v=castle-28-cheer-books';
 import {createStoryScene} from './castle-book-scenes.js?v=castle-29-scenes';
 import {createStoryMotion} from './castle-book-motion.js?v=castle-29-scenes';

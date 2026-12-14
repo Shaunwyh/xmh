@@ -6,5 +6,91 @@ html.dialog-open body{position:fixed;top:var(--dialog-page-top,0px);left:0;right
 .story-library>.handle,.story-library>header{flex:none}
 .story-library>header{margin-bottom:14px}
 .story-library-scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;scrollbar-width:thin;padding:4px 2px 14px;scroll-padding-block:8px}
-@media(max-width:899px){.player-sheet{height:var(--dialog-frame-height,100svh);max-height:var(--dialog-frame-height,100svh)}.player-visual{height:min(calc(var(--dialog-frame-height,100svh) * .24),200px)}}
-@media(max-width:360px){.player-visual{height:calc(var(--dialog-frame-height,100svh) * .22)}}
+.player-sheet {
+  container: player / size;
+}
+.player-content {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.player-footer {
+  flex: none;
+}
+.player-content .player-visual {
+  flex-shrink: 1;
+  min-height: 0;
+}
+.player-content .player-disc {
+  width: auto;
+  max-height: 100%;
+  aspect-ratio: 1;
+}
+
+@media (max-width: 899px) {
+  .player-sheet {
+    inset-block: 0 auto;
+    height: var(--player-visible-height);
+    max-height: var(--player-visible-height);
+    padding-top: max(20px, env(safe-area-inset-top, 0px));
+    padding-right: max(28px, env(safe-area-inset-right, 0px));
+    padding-bottom: max(26px, calc(12px + env(safe-area-inset-bottom, 0px)));
+    padding-left: max(28px, env(safe-area-inset-left, 0px));
+  }
+  .player-sheet, :is(#speed-sheet, #volume-sheet, #mode-sheet) {
+    --player-visible-height: min(var(--dialog-frame-height, 100svh), var(--dialog-visible-bottom, 100dvh));
+  }
+  .player-visual {
+    height: min(calc(var(--player-visible-height) * .24), 200px);
+  }
+  :is(#speed-sheet, #volume-sheet, #mode-sheet) {
+    --option-bottom: max(18px, calc(12px + env(safe-area-inset-bottom, 0px)));
+    top: calc(var(--player-visible-height) - var(--option-bottom));
+    bottom: auto;
+    max-height: calc(var(--player-visible-height) - var(--option-bottom) - 12px - env(safe-area-inset-top, 0px));
+    transform: translateY(-100%);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+@media (max-width: 360px) {
+  .player-visual {
+    height: calc(var(--player-visible-height) * .22);
+  }
+}
+@media (max-height: 420px) {
+  :is(#speed-sheet, #mode-sheet) > button {
+    height: 44px;
+  }
+}
+@container player (max-height: 560px) {
+  .player-content .player-visual {
+    display: none;
+  }
+  .player-sheet[data-reading=immersive] .player-content .player-reader {
+    padding-block: 18px;
+  }
+  .player-footer .player-progress {
+    padding-top: 8px;
+  }
+  .player-footer .player-controls {
+    margin: 8px 0 4px;
+  }
+  .player-footer .player-controls #player-play {
+    width: 48px;
+    height: 48px;
+  }
+  .player-footer .player-options {
+    margin-top: 4px;
+    min-height: 0;
+    padding-block: 3px;
+  }
+  .player-footer .player-options button {
+    height: 44px;
+    min-height: 44px;
+    gap: 4px;
+  }
+}

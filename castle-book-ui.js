@@ -1,4 +1,4 @@
-import {showDialog} from './castle-dialogs.js?v=castle-26';
+import {showDialog} from './castle-dialogs.js?v=castle-38-player-footer';
 import {clockState} from './castle-clock.js?v=castle-27-solo';
 import {BOOKS,SPREADS,startOfBook,newestBooks} from './castle-book-stories.js?v=castle-28-cheer-books';
 import {isRecentUpload,formatLibraryTimestamp,RECENT_UPLOAD_MS} from './castle-time.js?v=castle-19';
