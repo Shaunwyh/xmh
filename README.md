@@ -38,7 +38,7 @@ claude
 | 文件 | 职责 |
 | --- | --- |
 | `index.html` | 首页、内容列表、迷你播放器、所有 dialog 的页面结构与分享元信息 |
-| `castle.css` / `castle-glass.css` | 全站布局和玻璃质感日夜主题；沿用 Claude Code 的 `glass-4` UI |
+| `castle.css` / `castle-glass.css` | 全站布局和玻璃质感日夜主题；沿用 Claude Code 的 `glass-5` UI |
 | `player-app.js` | 音频、字幕、队列、分类、排序、搜索、倍速、循环与本地偏好 |
 | `library-data.js` | 所有音频元数据及完整同步字幕；UI 改版时保留 |
 | `*.mp3` | 库中的原音频，全部在项目根目录 |

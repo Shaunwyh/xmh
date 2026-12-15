@@ -106,9 +106,8 @@ import {isRecentUpload, formatLibraryTimestamp, RECENT_UPLOAD_MS} from './castle
   function updateFollow() {$('reader-follow').textContent=following?'跟随播放':'回到当前';$('reader-follow').setAttribute('aria-pressed',String(following));}
   function setReading(next) {reading=next;following=next==='immersive';player.dataset.reading=next;document.querySelectorAll('button[data-reading]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.reading===next)));updateFollow();requestAnimationFrame(()=>refreshReader(playbackPosition(),true));persist();}
   function updateCurrent() {
-    renderReader();for(const id of ['mini-title','now-title','player-title'])titleFor(id);
+    renderReader();for(const id of ['mini-title','player-title'])titleFor(id);
     const mark=String(current.sequence).padStart(2,'0');$('mini-cover').innerHTML=current.category==='letter'?icon('letter'):mark;$('player-mark').innerHTML=current.category==='letter'?icon('letter'):mark;
-    $('now-meta').textContent=(current.category==='letter'?'letter':'故事')+' '+mark+' · '+format(Math.round(current.duration));
     $('player-category').textContent=current.category==='letter'?'letter 💌合集':'故事合集 · '+mark;$('player-date').textContent=date(current);
     if('mediaSession' in navigator && 'MediaMetadata' in window)navigator.mediaSession.metadata=new MediaMetadata({title:current.title,artist:'迷湖公主的蛋糕城堡',album:current.category==='letter'?'letter 💌合集':'故事合集'});
     updateProgress();updateRows();updateQueue();
@@ -271,6 +270,11 @@ import {isRecentUpload, formatLibraryTimestamp, RECENT_UPLOAD_MS} from './castle
   for(const name of ['wheel','touchmove'])reader.addEventListener(name,()=>{if(following){following=false;updateFollow();}},{passive:true});
   reader.addEventListener('keydown',e=>{if(['ArrowUp','ArrowDown','PageUp','PageDown','Home','End'].includes(e.key)){following=false;updateFollow();}});
   new ResizeObserver(()=>{if(player.open&&following)scrollCurrent(false);}).observe(reader);
+  // Let a tall book scroll up far enough to clear the fixed mini player, including on its last page.
+  const album = document.querySelector('.album');
+  new ResizeObserver(([entry]) => {
+    album.style.setProperty('--album-height', Math.ceil(entry.contentRect.height) + 'px');
+  }).observe(album);
   ['gesturestart','gesturechange','gestureend'].forEach(name=>document.addEventListener(name,e=>e.preventDefault(),{passive:false}));
   document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault();},{passive:false});document.addEventListener('wheel',e=>{if(e.ctrlKey)e.preventDefault();},{passive:false});
   document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&['+','-','=','0'].includes(e.key)){e.preventDefault();return;}if(['INPUT','BUTTON','TEXTAREA'].includes(document.activeElement?.tagName)||document.querySelector('.sheet[open]'))return;if(e.code==='Space'){e.preventDefault();togglePlay();}if(e.key==='ArrowLeft'){e.preventDefault();seekTo(playbackPosition()-15);}if(e.key==='ArrowRight'){e.preventDefault();seekTo(playbackPosition()+15);}});
@@ -281,7 +285,7 @@ import {isRecentUpload, formatLibraryTimestamp, RECENT_UPLOAD_MS} from './castle
       const track=tracks.find(t=>t.id===row.dataset.track),name=row.querySelector('.track-name'),existing=name.querySelector('.new-badge');
       if(isNew(track)){if(!existing)name.append(badge());}else existing?.remove();
     });
-    if(current)for(const id of ['mini-title','now-title','player-title'])titleFor(id);
+    if(current)for(const id of ['mini-title','player-title'])titleFor(id);
     clearTimeout(badgeTimer);
     const now=Date.now(),changes=tracks.flatMap(t=>{const uploaded=Date.parse(t.publishedAt);return [uploaded,uploaded+RECENT_UPLOAD_MS];}).filter(time=>Number.isFinite(time)&&time>now);
     if(changes.length)badgeTimer=setTimeout(refreshFreshness,Math.max(1,Math.min(...changes)-now+10));

@@ -2,7 +2,7 @@
 
 ## 当前状态
 
-产品是「迷湖公主的蛋糕城堡」，正式地址 <https://shaunwyh.github.io/xmh/>。当前 UI 为 `castle-29-scenes`，沿用 Claude Code 的玻璃质感层 `castle-glass.css?v=glass-4`，内容资源版本 `castle-37-moonlit-20261215`，播放器版本 `castle-38-player-footer`。最新音频为故事 42《月下惊鸿影疑似画中仙》，id `moonlit-princess`。
+产品是「迷湖公主的蛋糕城堡」，正式地址 <https://shaunwyh.github.io/xmh/>。首页和播放器使用 `castle-39-desktop`，玻璃质感层使用 `castle-glass.css?v=glass-5`，内容资源版本为 `castle-37-moonlit-20261215`，共享弹窗沿用 `castle-38-player-footer`。桌面端的时间和拖动进度条位于底部迷你播放器，手机端沿用原有进度提示。最新音频为故事 42《月下惊鸿影疑似画中仙》，id `moonlit-princess`。
 
 内容库有 45 份 MP3、9,913 段 cues；原音频约 799 MB，项目工作文件约 817 MB。内容清单及每份原音频的 SHA-256 在 `docs/content-catalog.json`。
 
