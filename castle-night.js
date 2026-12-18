@@ -4,17 +4,17 @@ const game=document.createElement('section');
 const icon=path=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+path+'"/></svg>';
 const crown=icon('M3 6l4.5 4L12 3l4.5 7L21 6l-2 12H5zM6 21h12');
 const chapters=[
- ['月光下的钥匙','过桥点亮城堡'],['王冠的秘密','找回三颗宝石'],['星星许愿瓶','拼一幅双人星图'],['城堡下午茶','给公主烤一块蛋糕'],['唤醒钟楼','跟着钟声合奏'],['城堡烟花舞会','换上舞裙点烟花']
+ ['城堡下午茶','亲手烤一块夹心蛋糕'],['城堡圣诞夜','把小松果变成圣诞树'],['跨年零点钟','敲响新年的第一声钟']
 ];
-const readingOrder=[3,0,1,2,4,5];
+const readingOrder=[0,1,2];
+const receiptIds=['tea','christmas','midnight'];
 const giftIcon=icon('M3 9h18v4H3zM5 13v8h14v-8M12 9v12M12 9C2 9 5 1 9 4l3 5c10 0 7-8 3-5z');
 const heartIcon=icon('M12 21 3 12C-3 4 7 0 12 7 17 0 27 4 21 12Z');
-const badge=i=>i===3?giftIcon+'藏有礼物':i===2?heartIcon+'约会心愿':'';
-
-const covers=chapters.map((_,i)=>'assets/night/chapter-'+(i+1)+'.webp?v=8');
+const badge=()=>giftIcon+'藏有礼物';
+const covers=chapters.map((_,i)=>'assets/night/chapter-'+(i+1)+'.webp?v=9');
 const slots=document.getElementById('castle-adventure');
-const chapterKey='castle-palace-stories-v2';
-let chapter=3,finished=new Set();
+const chapterKey='castle-palace-stories-v3';
+let chapter=0,finished=new Set();
 try{
  const saved=JSON.parse(localStorage.getItem(chapterKey)||'{}');
  if(Number.isInteger(saved.last)&&chapters[saved.last])chapter=saved.last;
@@ -65,10 +65,10 @@ picker.addEventListener('click',e=>{
 game.className='night-game';
 
 game.innerHTML=`<div class="night-inner"><div class="night-art">
-<canvas class="night-sky" aria-hidden="true"></canvas><canvas class="night-stage" tabindex="0" role="button" aria-describedby="night-task" aria-label="晚安冒险，回车或空格完成当前互动"></canvas><canvas class="night-overlay" aria-hidden="true"></canvas>
+<canvas class="night-sky" aria-hidden="true"></canvas><canvas class="night-stage" tabindex="0" role="button" aria-describedby="night-task" aria-label="城堡故事，回车或空格完成当前互动"></canvas><canvas class="night-overlay" aria-hidden="true"></canvas>
 <header class="night-top"><span class="night-label">${crown}迷湖公主</span><button class="night-history" type="button" aria-controls="night-letter" aria-haspopup="dialog"><span>${heartIcon}我的心愿</span></button>
 <button type="button" class="night-choose" aria-haspopup="dialog" aria-controls="night-picker"><span>${icon('M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z')}换个故事${icon('M6 9l6 6 6-6')}</span></button></header>
-<nav class="night-nav" aria-label="晚安故事"><button class="night-prev" aria-label="上一个故事" type="button">${icon('M15 5l-7 7 7 7')}</button><h2 class="night-title"></h2><button type="button" class="night-next" aria-label="下一个故事">${icon('M9 5l7 7-7 7')}</button></nav><div class="night-surprise"></div></div>
+<nav class="night-nav" aria-label="城堡故事"><button class="night-prev" aria-label="上一个故事" type="button">${icon('M15 5l-7 7 7 7')}</button><h2 class="night-title"></h2><button type="button" class="night-next" aria-label="下一个故事">${icon('M9 5l7 7-7 7')}</button></nav><div class="night-surprise"></div></div>
 <footer class="night-bottom">
 <div id="night-task" class="night-instruction" aria-live="polite" aria-atomic="true"><span></span><small></small></div>
 <div class="night-row">
@@ -101,15 +101,10 @@ if(slots){
 }
 
 const palettes=[
- ['#11273a','#13273c','#213956','#42627c','#df907b','#688790','#b94842'],
- ['#322039','#33213e','#704768','#ce797e','#f9b985','#998175','#bd4d58'],
- ['#111f3b','#101736','#203170','#5467ac','#b593ce','#4d699e','#5865ae'],
  ['#402136','#3d1d35','#924a6e','#de8795','#f8c48d','#bf8468','#df5367'],
- ['#102f37','#0c2b39','#1e5063','#5a928a','#e2bb76','#6a8b77','#2e7680'],
+ ['#0c3038','#0a2637','#15505b','#5d99a5','#ffc9a5','#759fa8','#c33f4f'],
  ['#191937','#10112b','#1d204a','#48407b','#ad6288','#463362','#6b426c']
 ];
-const pads=['#e65b63','#e5a83e','#449e9c'];
-
 const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(x,b)), mix=(a,b,t)=>a+(b-a)*t;
 const smooth=t=>(t=clamp(t),t*t*(3-2*t)), TAU=Math.PI*2, pi=Math.PI, {sin,cos,abs,sqrt}=Math;
 let seed=6768;
@@ -153,13 +148,13 @@ function drawSky(){
  c.shadowBlur=0;c.shadowOffsetY=0;c.shadowColor='transparent';
  c.fillStyle=stops(c.createLinearGradient(0,780,0,H),[[0,p[0]+'00'],[.94,p[0]]]);c.fillRect(0,780,1000,240);
  // Brass suspension wires and a cut-out crescent.
- for(const [x,y,r] of [[90,257,17],[146,192,10],[814,234,18],[938,296,14],[chapter===0?528:242,291,0]]){
+ for(const [x,y,r] of [[90,257,17],[146,192,10],[814,234,18],[938,296,14],[242,291,0]]){
    c.beginPath();c.moveTo(x,x===242?206:x<200||x>800?80:0);c.lineTo(x,y);c.lineWidth=1.3;c.strokeStyle='#ddb87572';c.stroke();
    if(!r)continue;
    c.save();c.translate(x,0);c.beginPath();for(let i=0;i<10;i++){const a=TAU*i/10,R=i%2?r*.45:r;c.lineTo(sin(a)*R,y-cos(a)*R)}c.closePath();
    c.shadowColor='#f7ba50';c.shadowBlur=16;c.fillStyle='#f1c572';c.fill();c.restore()
  }
- c.save();c.translate(chapter===0?528:244,313);c.rotate(-.46);
+ c.save();c.translate(244,313);c.rotate(-.46);
  c.beginPath();c.moveTo(0,-70);c.bezierCurveTo(-92,-68,-99,64,0,67);c.bezierCurveTo(49,70,68,30,68,12);c.bezierCurveTo(23,61,-54,6,0,-70);
  c.fillStyle=stops(c.createLinearGradient(0,-50,20,70),[[0,'#fff1ab'],[1,'#f2b34c']]);c.shadowBlur=33;c.shadowColor='#f9ca69a0';c.fill();c.strokeStyle='#ffe1a1';c.lineWidth=2;c.stroke();c.restore();seed=savedSeed
 }
@@ -626,7 +621,7 @@ for(const g of [...locks,...panels])batch(g);
 const ctx=fx.getContext('2d');
 
 // Build each scene once and reuse it between rounds.
-const garden=node(world),grounds=[],giftBoxes=[],wishes=[],cakes=[],bells=[],frames3D=[];
+const garden=node(world),grounds=[],cakes=[];
 const stages=chapters.map(()=>null);
 const spinRing=(p,x,y,z,r,w,m)=>{const o=ring(p,x,y,z,r,w,m);o.rotation.x=pi/2;return o};
 const disc=(p,y,r,h,m)=>cyl(p,0,y,0,r,r,h,m,48);
@@ -665,50 +660,7 @@ function ribbon(p,y,r,m){
  ball(knot,0,.06,.095,.132,.148,.113,m);knot.scale.setScalar(r);
  return knot
 }
-function buildGifts(p){
- for(let i=0;i<3;i++){
-  const x=(i-1)*3.01,g=node(p,x,.30,i===1?2.02:1.68);
-  const m=pads[i],band=[milk,'#b64553','#ffcf71'][i];
-  shadow(g,0,.004,0,2.84,2.04);
-  const base=node(g),lid=node(g,0,1.10,0);
-  box(base,0,.46,0,1.81,.92,1.35,m);
-  box(base,0,.45,0,.27,.938,1.365,band);
-  box(base,0,.926,0,1.78,.025,1.33,'#843f47');
-  box(lid,0,0,0,1.94,.32,1.46,m);
-  box(lid,0,0,0,1.969,.08,1.467,band);
-  box(lid,0,0,0,.28,.34,1.48,band);
-  ribbon(lid,.224,1.23,band);
-  const token=node(base,0,.52,.711);
-  ball(token,0,0,0,.279,.279,.044,'#9d5a36');
-  star(token,0,0,.054,.194,milk);
-  for(let k=-1;k<=1;k+=2)for(let j=0;j<2;j++)star(base,k*(j?.645:.47),.3+j*.35,.692,.088,band,4);
-  const flower=node(g);blossom(flower,0,.09,0,.37,milk);flower.rotation.x=.50;
-  batch(base);batch(lid);
-  giftBoxes.push({g,lid,flower})
- }
-}
-function buildJar(p){
- const glass=new T.MeshPhongMaterial({color:'#8eccec',transparent:true,opacity:.20,depthWrite:false,shininess:95});
- const bottle=node(p,0,.30,.96);
- shadow(bottle,0,.018,0,3.79,2.66);
- disc(bottle,.17,1.32,.29,'#734760');disc(bottle,.31,1.38,.10,gold);disc(bottle,.397,1.285,.11,'#426b97');
- const curve=[[.07,.45],[.85,.46],[1.08,.57],[1.19,.77],[1.19,1.92],[1.08,2.21],[.76,2.51],[.76,2.86]];
- const shell=mesh(bottle,new T.LatheGeometry(curve.map(a=>new T.Vector2(...a)),42),glass);shell.castShadow=false;
- for(const [y,r] of [[.54,1.01],[2.59,.77],[2.84,.83]])spinRing(bottle,0,y,0,r,.052,'!#b9eef2');
- for(const s of [-1,1]){
-  tube(bottle,curve.slice(1).map(([r,y])=>[s*r*.99,y,r*.05]),.024,'!#c1edf3');
-  tube(bottle,[[s*1.015,1.35,.63],[s*1.02,1.91,.64],[s*.938,2.16,.61],[s*.78,2.33,.56]],s===-1?.047:.024,'!#c6f4ff')
- }
- spinRing(bottle,0,2.61,0,.792,.09,'#ea8b64');bottleParts.ribbon=ribbon(node(bottle,0,2.61,.81),0,1.12,'#faad73');
- for(let i=0;i<7;i++)star(bottle,.568*sin(i*1.68),.55+.065*(i%3),.56*cos(i*1.68),.086,'!#f7d77a');
- batch(bottle,[bottleParts.ribbon]);
- for(let i=0;i<3;i++){
-  const g=node(p);
-  star(g,0,0,0,.395,['!#ffda66','!#ffada4','!#99f3ef'][i]);
-  for(const s of [-1,1])ball(g,s*.082,.014,.037,.028,.043,.024,dark);
-  glow(g,0,0,-.08,1.77,.76);wishes.push(g)
- }
-}
+
 function fruit(p,x,y,z,blue){
  const berry=node(p,x,y,z);
  const r=blue?.166:.202;
@@ -720,7 +672,7 @@ function fruit(p,x,y,z,blue){
   foldLeaf(berry,.048,.27,.03,.21,-1.05,'#649251')
  }
 }
-const tea={},jewels=[],keys=[],pins=[],bottleParts={};
+const tea={};
 function envelope(p){
  const card=node(p);
  box(card,0,0,0,1.64,1.04,.091,'#ffe7bc');
@@ -729,37 +681,7 @@ function envelope(p){
  ball(card,0,-.067,.144,.18,.18,.06,'#bc3548');
  star(card,0,-.051,.208,.11,bright);batch(card);return card
 }
-function buildKeys(p){
- for(let j=0;j<3;j++){
-  const key=node(p);keys.push(key);
-  rod(key,[0,0,0],[0,-.93,0],.064,bright);
-  for(let k=0;k<2;k++)box(key,.113,-.69-.18*k,0,.25,.106,.13,gold);
-  ring(key,0,.28,0,.365,.046,gold);
-  if(!j){
-   const pts=Array.from({length:13},(_,k)=>[.248*sin(.85+k*.377),.28+.248*cos(.85+k*.377)]);
-   tube(key,pts,.073,'!#ffdd85')
-  }else if(j===1){
-   for(let i=0;i<5;i++)ball(key,.14*cos(i*1.257),.28+.14*sin(i*1.257),0,.1,.1,.063,peach);
-   ball(key,0,.28,.054,.08,.08,.077,bright)
-  }else star(key,0,.28,0,.28,bright);
-  glow(key,0,.3,-.1,1.73,.8);batch(key);
-  const pin=node(palace,[-1.01,0,1.02][j],[1.77,2.52,1.77][j],1);
-  star(pin,0,0,0,.24,'!#fff3ad');glow(pin,0,0,.02,2.16,.86);pins.push(pin)
- }
-}
-function buildJewels(p){
- buildGifts(p);
- for(const m of ['#fe507b','#5edcee','#ffce4c']){
-  const gem=node(p);
-  mesh(gem,new T.OctahedronGeometry(.46),new T.MeshPhongMaterial({color:m,flatShading:true,shininess:83}));
-  ring(gem,0,0,-.1,.42,.034,bright);glow(gem,0,0,-.2,2.66,.88);jewels.push(gem)
- }
-}
-function buildBottle(p){
- buildJar(p);
- const seal=node(p,0,3.29,.96);cyl(seal,0,0,0,.766,.65,.42,'#b97745');disc(seal,.117,.755,.072,gold);star(seal,0,.3,0,.217,bright);
- bottleParts.seal=seal;bottleParts.card=envelope(p)
-}
+
 function buildCake(p){
  p.position.set(.79,.31,1.28);
  shadow(p,0,.004,0,4.75,2.86);
@@ -786,10 +708,10 @@ function buildCake(p){
  for(const x of [-1.17,1.17])ball(oven,x,2.18,.45,.156,.156,.123,bright);
  box(oven,0,2.18,.49,1.452,.109,.12,bright);glow(oven,0,1,.55,3.57,.69);batch(oven);
  tea.loaf=cyl(oven,0,.52,.52,1.08,1.08,.42,'#ebad63',38);tea.loaf.scale.z=.34;
- tea.base=new T.MeshPhongMaterial({color:'#daa454'});tea.cream=new T.MeshPhongMaterial({color:'#f493a3'});
+ tea.filling=new T.MeshPhongMaterial({color:"#f38b79"});tea.base=new T.MeshPhongMaterial({color:'#daa454'});tea.cream=new T.MeshPhongMaterial({color:'#f493a3'});
  const radius=1.56,a0=-1.11,a1=.18;
  for(let j=0;j<2;j++){
-  const start=j?a0:a1,arc=j?a1-a0:TAU-(a1-a0),piece=node(p,0,.775,0),bottom=node(piece),icing=node(piece,0,1.05,0);
+  const start=j?a0:a1,arc=j?a1-a0:TAU-(a1-a0),piece=node(p,0,.775,0),bottom=node(piece),upper=node(piece),jam=node(piece,0,.421,0),icing=node(piece,0,1.05,0);
   function layer(g,y,r,h,m){
    mesh(g,new T.CylinderGeometry(r,r,h,Math.ceil(48*arc/TAU),1,false,start,arc),m,0,y,0);
    for(const a of [start,start+arc]){
@@ -797,7 +719,7 @@ function buildCake(p){
    }
   }
   for(let k=0;k<2;k++){
-   layer(bottom,.21+.523*k,radius,.42,tea.base);layer(bottom,.47+.523*k,1.568,.108,milk)
+   layer(k?upper:bottom,.21+.523*k,radius,.42,tea.base);layer(k?upper:jam,k?.993:.052,1.574,.108,k?milk:tea.filling)
   }
   layer(icing,.072,1.601,.176,tea.cream);
   const toppers=[node(piece,0,1.21,0),node(piece,0,1.21,0)];
@@ -816,8 +738,8 @@ function buildCake(p){
    box(crownPick,0,.09,0,.92,.14,.12,gold);
    toppers[1].add(crownPick.clone())
   }
-  for(const g of [bottom,icing,...toppers])batch(g);
-  cakes.push({piece,icing,toppers})
+  for(const g of [bottom,upper,jam,icing,...toppers])batch(g);
+  cakes.push({piece,upper,jam,icing,toppers})
  }
  const knife=tea.knife=node(p);box(knife,0,0,0,.062,.32,1.76,milk);box(knife,0,.04,1.316,.14,.22,.91,wine);
  tea.card=envelope(p);
@@ -831,59 +753,130 @@ function buildCake(p){
 }
 
 
-function buildBells(p){
- const stand=node(p,0,.31,.56);
- for(const s of [-1,1]){
-  cyl(stand,s*3.36,1.88,0,.102,.153,3.76,'#8f553c');
-  cyl(stand,s*3.36,.22,0,.24,.363,.44,gold);star(stand,s*3.36,4.02,.08,.307,bright)
- }
- tube(stand,[[-3.9,3.71,0],[-2.4,3.83,0],[0,4,0],[2.4,3.83,0],[3.9,3.71,0]],.097,gold);
- for(let i=0;i<3;i++){
-  const pos=(i-1)*2.15,high=i===1?3.98:3.82;
-  const g=node(stand,pos,high,0);
-  rod(g,[0,0,0],[0,-.8,0],.031,gold);
-  ribbon(g,-.543,.85,pads[i]);ring(g,0,-.83,0,.165,.05,bright);
-  const b=node(g,0,-.964,0);b.scale.setScalar(1-.105*i);
-  ball(b,0,-.449,0,.632,.598,.632,pads[i]);
-  cyl(b,0,-.862,0,.589,.818,.974,pads[i],36);
-  for(const [y,r] of [[-1.34,.81],[-1.189,.79],[-.482,.615]])spinRing(b,0,y,0,r,.043,bright);
-  cyl(b,0,-1.351,0,.721,.724,.019,'#6c3e2d');ball(b,0,-1.425,0,.217,.26,.217,gold);
-  star(b,0,-.793,.736,.235,milk);
-  const halo=glow(g,0,-1.51,-.425,4.4,.64);batch(g);
-  bells.push({g,halo})
- }
- batch(stand,bells.map(o=>o.g))
+const pine={},midnight={};
+function holidayParcel(p,x,z,color){
+ const parcel=node(p,x,.31,z);
+ shadow(parcel,0,.012,0,2.5,1.97);
+ box(parcel,0,.546,0,1.55,1.06,1.23,color);box(parcel,0,1.02,0,1.67,.26,1.34,color);
+ box(parcel,0,.58,0,.19,1.16,1.36,bright);box(parcel,0,1,0,1.687,.08,1.381,bright);
+ ribbon(parcel,1.251,1.36,bright);
+ for(const j of [-1,1])star(parcel,.422*j,.54,.642,.145,milk,4);
+ glow(parcel,0,1,-.42,3.7,.84);batch(parcel);return parcel
 }
-function buildNight(p){
- for(let i=0;i<10;i++){
-  const g=node(p);
-  cyl(g,0,0,0,.152,.127,.30,'!#ffa067',8);cyl(g,0,-.162,0,.123,.123,.044,gold);
-  glow(g,0,0,.03,1,.92);frames3D.push(g)
+function decorateCake(p){
+ const holder=tea.holder=node(p,0,2.03,.171);
+ const stem=node(holder);
+ cyl(stem,0,.267,0,.077,.077,.56,'#db6374');
+ for(let i=0;i<4;i++)spinRing(stem,0,i*.139+.041,0,.076,.016,milk);
+ tea.shapes=[node(stem),node(stem),node(stem)];
+ star(tea.shapes[0],0,.762,0,.334,bright);
+ const crescent=Array.from({length:16},(_,j)=>[.264*sin(.72+j*.304),.765+.264*cos(.72+j*.304),0]);
+ tube(tea.shapes[1],crescent,.092,'#ffcc5f',24);
+ cut(tea.shapes[2],Array.from({length:36},(_,i)=>{
+  const a=i*TAU/36;return [.019*16*sin(a)**3,.788+.019*(13*cos(a)-5*cos(2*a)-2*cos(3*a)-cos(4*a))]
+ }),0,'#e14a65',.092,.013);
+ const fire=tea.flame=node(holder,0,1.229,.02);
+ ball(fire,0,0,0,.099,.205,.09,'!#ffbd44');ball(fire,0,-.047,.051,.066,.111,.05,'!#fff5ac');
+ glow(fire,0,0,.1,1.98,.96)
+}
+function buildChristmas(p){
+ const trunk=pine.trunk=node(p,.57,.302,.96);
+ shadow(trunk,0,.014,0,4.33,3.32);
+ cyl(trunk,0,.451,0,.28,.33,.91,'#8b5438');
+ const strings=pine.strings=node(trunk),baubles=pine.baubles=node(trunk),garland=pine.garland=node(trunk);
+ const candy=pine.candy=node(trunk);
+ pine.sash=new T.MeshStandardMaterial({color:'#e8af54'});
+ pine.bulb=new T.MeshStandardMaterial({color:'#ba3445',roughness:.275,metalness:.11});
+ pine.lamps=[];
+ for(let j=0;j<4;j++){
+  const r=1.69-j*.281,y=1.56+j*.816;
+  cyl(trunk,0,y,0,.089,r,1.855,['#124644','#126054','#21715b','#358264'][j],24);
+  for(let k=0;k<12;k++){
+   const a=k*TAU/12+.23*j;
+   const b=ball(trunk,.867*r*sin(a),y-.79,.867*r*cos(a),r*.226,.134,r*.173,'#d7eeee',10);b.rotation.y=a
+  }
+  const sweep=[];
+  for(let k=0;k<=40;k++){
+   const a=k*TAU/40,h=-.55+.106*sin(3*a+.84*j),rad=r*(.5-h/1.855)+.12;
+   sweep.push([rad*sin(a),y+h,rad*cos(a)])
+  }
+  tube(strings,sweep,.058,pine.sash,52);
+  for(let k=0;k<10;k++){
+   const [x,yy,z]=sweep[k*4];
+   if(k%2===0){
+    const m=new T.MeshBasicMaterial({color:'#ffc86b'});
+    const lamp=ball(garland,x,yy,z,.102,.103,.101,m,9);
+    const halo=glow(garland,x,yy,z+.08,.954,.74);
+    pine.lamps.push({lamp,halo})
+   }else{
+    cyl(baubles,x*1.068,yy-.096,z*1.068,.031,.034,.236,gold,8);
+    ball(baubles,x*1.121,yy-.219,z*1.121,.167,.174,.167,pine.bulb);
+    ball(baubles,x*1.121-.042,yy-.145,z*1.121+.116,.036,.046,.036,milk,8)
+   }
+  }
+  if(j<3){
+   const s=j%2===0?-1:1,g=node(candy,s*r*.69,y-.66,r*.75);g.rotation.z=-s*.415;
+   tube(g,[[0,0,0],[0,.337,0],[.057,.479,0],[.18,.466,0],[.21,.322,0]],.057,milk);
+   for(let r=0;r<3;r++)cyl(g,0,.051+r*.117,0,.061,.061,.053,'#e3404a',9)
+  }
  }
+ const treeStar=pine.star=node(trunk,0,5.021,0);
+ star(treeStar,0,0,0,.538,'!#ffd36a');star(treeStar,0,0,.034,.313,'!#fff7b3');glow(treeStar,0,0,.08,2.43,.84);
+ batch(trunk,[strings,baubles,garland,candy,treeStar]);batch(strings);batch(baubles);batch(candy);
+ pine.snow=node(p,2.14,.33,2.07);
+ for(let i=0;i<7;i++)ball(pine.snow,sin(i*4)*.74,.194,.32*cos(i*4),.531,.26+.159*cos(i),.464,'#e2eeee',10);
+ pine.cone=node(p,.57,.53,1.08);
+ for(let i=0;i<14;i++)ball(pine.cone,.215*sin(2.4*i),i*.051,.206*cos(2.4*i),.188,.24,.183,i%2?bronze:bark,9);
+ pine.gift=holidayParcel(p,2.23,2.02,'#ba334b')
+}
+function buildClock(p){
+ const tower=midnight.tower=node(p,1.01,.31,1.565);tower.rotation.x=-.248;
+ shadow(tower,0,.019,0,3.941,2.87);
+ for(let j=0;j<3;j++){
+  const r=1.45-j*.15;cyl(tower,0,.141+.206*j,0,r,r,.225,j===1?gold:'#2e496d',32)
+ }
+ const dial=node(tower,0,2.02,0);
+ const color='#274269';
+ for(const [r,z,tint] of [[1.645,-.29,color],[1.585,-.1,gold],[1.488,.041,'#253958'],[1.299,.082,'#fff0bd']]){
+  const d=cyl(dial,0,0,z,r,r,.181,tint,64);d.rotation.x=pi/2
+ }
+ ring(dial,0,0,.171,1.34,.051,bright);ring(dial,0,0,.184,1.042,.016,gold);
+ for(let i=0;i<60;i++){
+  const a=i*TAU/60;
+  const mark=box(dial,1.154*sin(a),1.154*cos(a),.186,i%5?.021:.056,i%5?.075:.184,.032,i%5?gold:color);
+  mark.rotation.z=-a;
+  if(!(i%5))star(dial,1.438*sin(a),1.438*cos(a),.14,.074,'!#ffee99',4)
+ }
+ for(let j=0;j<3;j++)star(dial,(j-1)*.262,-.532+.068*abs(j-1),.211,j===1?.179:.091,gold);
+ const hour=midnight.hour=node(dial,0,0,.23),second=midnight.second=node(dial,0,0,.31);
+ box(hour,0,.363,0,.126,.746,.067,color);
+ cut(second,[[0,1.136],[.081,.856],[.037,-.25],[-.037,-.25],[-.081,.856]],0,'#b54158');
+ ball(dial,0,0,.385,.148,.148,.071,gold);
+ const finial=node(tower,0,3.647,0);ribbon(finial,0,1.552,'#be3954');
+ star(finial,0,.417,.06,.252,bright);
+ batch(tower,[hour,second]);midnight.lanterns=[];
+ for(let i=0;i<13;i++){
+  const g=node(p);midnight.lanterns.push(g);
+  cyl(g,0,0,0,.145,.122,.337,'!#ff9a58',8);cyl(g,0,-.161,0,.129,.126,.051,gold);
+  glow(g,0,0,.05,1.1,.9)
+ }
+ midnight.gift=holidayParcel(p,.84,1.43,'#9756a6')
 }
 function dressScene(){
- if(chapter&&!garden.children.length)buildGarden();
+ cam.zoom=1;camTarget.copy(cameraHome);view();
+ if(!garden.children.length)buildGarden();
  if(!stages[chapter]){
   const group=node(world);stages[chapter]=group;
-  [buildKeys,buildJewels,buildBottle,buildCake,buildBells,buildNight][chapter](group);
-  if(chapter===2)group.position.x=.72;
-  if(chapter===4){group.position.set(.85,.065,1.68);group.scale.setScalar(.862)}
+  [p=>{buildCake(p);decorateCake(p)},buildChristmas,buildClock][chapter](group)
  }
  stages.forEach((g,i)=>{if(g)g.visible=chapter===i});
- const first=chapter===0,finale=chapter===5;
- ground.visible=bridge.visible=first;garden.visible=!first;
- if(!first)grounds[0].material=paint(['','#809756','#466783','#c38671','#588b76','#3b5263'][chapter]);
- palace.position.set(first?-2.14:2.28,first?.34:.303,first?-1.58:-2.1);
- palace.scale.setScalar(first?.96:chapter===4?.92:.973);
- tree.position.set(first?3.41:-4.13,.32,first?-.53:-1.82);
- tree.scale.setScalar(first?.88:finale?.55:.592);
- tree.visible=true;
+ ground.visible=bridge.visible=lamp.visible=cat.visible=catShadow.visible=false;
+ garden.visible=true;grounds[0].material=paint(['#c38671','#a0bfc1','#354766'][chapter]);
+ palace.position.set(chapter===1?2.91:2.35,.303,-2.12);palace.scale.setScalar(chapter===1?.916:.974);
+ tree.position.set(-4.13,.32,-1.82);tree.scale.setScalar(.591);
  paint(roof).color.set(palettes[chapter][6]);
- fallColors.forEach((m,i)=>paint(m).color.set(first?m:[
-  [],['#b9425b','#e65b55','#d78359'],['#688bba','#7087b8','#8a7abd'],['#df6689','#f1949e','#e18578'],[],['#604778','#634485','#7f5393']
- ][chapter]?.[i%3]||m));
- const pal=palettes[chapter];game.style.setProperty('--night-deep',pal[0]);game.style.setProperty('--night-sky',pal[1]);
- drawSky()
+ fallColors.forEach((m,i)=>paint(m).color.set([['#df6689','#f1949e','#e18578'],['#87b6c9','#dae9eb','#92c8cd'],['#775496','#634485','#976895']][chapter][i%3]));
+ game.style.setProperty('--night-deep',palettes[chapter][0]);game.style.setProperty('--night-sky',palettes[chapter][1]);drawSky()
 }
 
 
@@ -899,84 +892,52 @@ function resize(){
 }
 function project(v){const n=v.clone().project(cam);return {x:500*(1+n.x),y:510*(1-n.y)}}
 const at=o=>project(o.getWorldPosition(point));
-const triplets=['左边','中间','右边'],tones=['叮','咚','当'];
 const shell=$('row'),navButton=$('choose');
 let state,melodyContext=null;
+// The progress bar counts actions. The gift is unlocked by the ending, never by a timer alone.
 const stories=[
  [
-  ['城堡的门锁了，钥匙掉在哪儿了？','提灯去找'],
-  ['小橘朝树上望了一眼。','摇一摇树'],
-  ['树下闪着光，捡哪一把？','月牙|小花|星星','key'],
-  ['钥匙找到了，河上却没有桥。','放下吊桥'],
-  ['灯照亮了桥面。','走过小桥'],
-  ['锁孔和钥匙刚好合上。','转动钥匙'],
-  ['门开了，窗子还是黑的。','点亮城堡'],
-  ['今晚，给哪扇窗留盏灯？','左塔|阁楼|右塔','window']
+  ['迷湖公主收到一张下午茶请柬。','拆开请柬',.45],
+  ['想烤什么味道的蛋糕？','香草|巧克力',.27],
+  ['面粉和牛奶准备好啦。','搅匀面糊',.86],
+  ['面糊变得好细腻。','送进烤箱',1.32],
+  ['蛋糕出炉！在中间藏一层果酱。','蜜桃|蓝莓|草莓',.72],
+  ['转一圈，抹上绵绵的奶油。','草莓|抹茶|原味',.56],
+  ['想在奶油上放什么？','樱桃|蓝莓',.46],
+  ['选一支小蜡烛，点亮它。','星星|月牙|爱心',.68],
+  ['深吸一口气，准备好了吗？','呼，吹灭蜡烛',.85],
+  ['下午茶开始啦！','切开蛋糕',.72],
+  ['这一块，留给迷湖公主。','盛到小碟里',.8],
+  ['第一口，先尝尝奶油。','尝一口',1],
+  ['盘子底下好像有东西……','吃掉最后一口',1.32]
  ],
  [
-  ['舞会前，王冠上的宝石不见了。','打开首饰盒'],
-  ['第一颗宝石藏在哪儿？','左边|中间|右边','gifts'],
-  ['找到了！把它安在王冠上。','嵌上红宝石'],
-  ['第二颗落进了哪一盒？','左边|中间|右边','gifts'],
-  ['这颗像一滴清亮的湖水。','嵌上海蓝宝'],
-  ['盒子换了位置，最后一颗在哪？','左边|中间|右边','gifts'],
-  ['还差正中间那一颗。','嵌上金钻'],
-  ['三颗宝石都回来了。','戴上王冠']
+  ['平安夜，圣诞树藏着一个秘密。','摇响雪铃',.43],
+  ['咦，变成松果了！捧点雪试试。','捧一捧雪',.83],
+  ['长成小树啦，系一圈丝带。','莓果红|香槟金|冰湖蓝',.57],
+  ['树枝上挂哪一种彩球？','珍珠白|苹果红|薄荷绿',.59],
+  ['再挂几根拐杖糖。','挂上糖果',.58],
+  ['迷湖公主想给小树点灯。','暖黄灯|彩色灯',.71],
+  ['树顶还空着，摘颗星星吧。','把星星挂上去',.91],
+  ['听，雪地里有沙沙声。','拨开树下的雪',1.12]
  ],
  [
-  ['迷湖公主捡到了一只空星瓶。','打开瓶塞'],
-  ['先接一颗喜欢的星星。','金色|粉色|湖蓝','stars'],
-  ['再接一颗，星星就有伴了。','','stars'],
-  ['最后一颗，在向你眨眼睛。','','stars'],
-  ['三颗星会拼出什么图案？','连成星座'],
-  ['把这片星空装好，留给两个人。','系上丝带'],
-  ['瓶底浮出了一张双人邀请函。','展开邀请函']
- ],
- [
-  ['迷湖公主收到一张下午茶请柬。','拆开请柬'],
-  ['今天烤什么口味的蛋糕？','香草|巧克力'],
-  ['面粉和牛奶准备好啦。','搅匀面糊'],
-  ['面糊变得好细腻。','送进烤箱'],
-  ['蛋糕出炉，抹一层奶油。','草莓|抹茶'],
-  ['再放上喜欢的水果。','樱桃|蓝莓'],
-  ['茶会开始啦，先切一块。','切开蛋糕'],
-  ['这一块，留给迷湖公主。','盛到小碟里'],
-  ['第一口，先尝尝奶油。','尝一口'],
-  ['还剩最后一口。','一口吃掉']
- ],
- [
-  ['钟楼睡着了，城堡还没醒。','拉响晨钟'],
-  ...[2,3,4].flatMap((n,j)=>[
-   [['先听两声，再跟着敲。','左塔醒了，再多听一声。','只剩主塔，听最后一段。'][j],'听一听','listen'],
-   ...Array.from({length:n},(_,k)=>['轮到你了，第 '+(k+1)+' 声敲哪只钟？','叮|咚|当','notes'])
-  ]),
-  ['三座塔都醒了，合奏一遍吧。','奏响晨曲']
- ],
- [
-  ['今晚，迷湖公主要去露台跳舞。','打开衣橱'],
-  ['挑一条舞裙。','玫瑰红|月光蓝|丁香紫','dress'],
-  ['点亮通往露台的第一盏灯。','点灯'],
-  ['想让灯笼飘向哪边？','向左|向右','wind'],
-  ['为开场选一朵烟花。','爱心|金星|花朵','fireworks'],
-  ['点一下夜空，烟花就开在那里。','左边|正中|右边','sky'],
-  ['在烟花下，跳一支什么舞？','华尔兹|旋转舞','dance'],
-  ['舞曲快结束了，最后一朵放哪儿？','左边|正中|右边','sky'],
-  ['谢幕啦，送给她满天星光。','点燃整片夜空']
+  ['跨年舞会开始了，钟楼却停了。','转动发条',.63],
+  ['指针动了，换上今晚的舞裙吧。','玫瑰红|月光蓝|丁香紫',.51,'dress'],
+  ['风从露台吹来，放飞一盏灯。','向左飘|向右飘',.62],
+  ['选一朵零点绽放的烟花。','爱心|金星|花朵',.42],
+  ['最后一支舞，怎么跳？','华尔兹|旋转舞',1.27],
+  ['还有三秒，敲响第一声。','三 · 轻敲钟面',.62],
+  ['两秒，窗子一盏盏亮了。','二 · 再敲一下',.61],
+  ['一！把指针送到十二点。','敲响零点钟',1.02],
+  ['新年快乐！点一点夜空。','左边|正中|右边',1.82,'sky']
  ]
 ];
-function mixKeys(){
- const first=Math.floor(Math.random()*3),next=(first+1+Math.floor(Math.random()*2))%3;
- return [first,next,3-first-next]
-}
 function switchChapter(to){
- forgetNote();clue.hidden=true;
- chapter=to;
- const order=mixKeys();
- state={score:0,won:false,last:-12,wrong:-9,hit:-1,wrongAt:-1,hint:-1,until:0,
-  opened:new Set(),order,starts:[],picks:[],flares:[],start:clock,notes:[],stars:[],round:-1,
-  targetKey:order[0],plan:stories[chapter]};
+ forgetNote();chapter=to;
+ state={score:0,won:false,last:-12,until:0,starts:[],picks:[],flares:[],start:clock,plan:stories[chapter]};
  navButton.setAttribute('aria-label','换个故事，当前是'+chapters[chapter][0]);
- $('surprise').innerHTML=badge(chapter);$('surprise').hidden=!badge(chapter);
+ $('surprise').innerHTML=badge();
  $('title').textContent=chapters[chapter][0];
  game.dataset.chapter=chapter+1;game.setAttribute('aria-label','迷湖公主，'+chapters[chapter][0]);
  game.classList.remove('won');game.style.setProperty('--cover','url("'+covers[chapter]+'")');
@@ -984,10 +945,9 @@ function switchChapter(to){
  bar.setAttribute('aria-label','故事进度');bar.setAttribute('aria-valuemax',state.plan.length);
  bar.innerHTML='<i></i>'.repeat(state.plan.length);
  sparks.length=0;shake=wave=pulse=echo=twinkle=-15;
- folded=chapter===0?0:1;pendant.visible=false;
  dressScene();describe();remember();draw()
 }
-const relative=d=>switchChapter(readingOrder[(readingOrder.indexOf(chapter)+d+chapters.length)%chapters.length]);
+const relative=d=>switchChapter((chapter+d+chapters.length)%chapters.length);
 $('prev').onclick=()=>relative(-1);
 $('next').onclick=()=>relative(1);
 navButton.onclick=openPicker;
@@ -996,52 +956,71 @@ grid.onclick=e=>{
  picker.close();const n=Number(b.dataset.chapter);
  if(n!==chapter)switchChapter(n)
 };
-function setButtons(msg,titles,score,style=''){
+function setButtons(msg,titles,style=''){
  const focus=shell.contains(document.activeElement),index=[...shell.children].indexOf(document.activeElement);
  $('instruction span').textContent=msg;
- const bar=$('steps');bar.setAttribute('aria-valuenow',score);
+ const score=state.score,bar=$('steps');bar.setAttribute('aria-valuenow',score);
  [...bar.children].forEach((el,i)=>{el.className=i<score?'done':i===score?'current':''});
  shell.replaceChildren();shell.dataset.variant=style;
  titles.forEach((str,i)=>{
   const el=document.createElement('button');
   el.type='button';el.className='night-extra';el.textContent=str;
-  if(style==='notes'&&state.hint===i)el.classList.add('cue');
-  if(style==='gifts'&&state.opened.has(i)){el.classList.add('tried');el.textContent='小花';el.disabled=true}
-  if(style==='stars')el.dataset.star=state.left[i];
-  el.onclick=()=>playChapter(i);
-  shell.append(el)
+  el.onclick=()=>playChapter(i);shell.append(el)
  });
  if(focus)(shell.children[Math.max(0,Math.min(index,titles.length-1))]||shell.firstChild)?.focus({preventScroll:true});
- canvas.setAttribute('aria-label',msg);
- game.dataset.step=score;game.dataset.motion='idle'
+ canvas.setAttribute('aria-label',msg);game.dataset.step=score;game.dataset.motion='idle'
 }
 function finish(text){
- state.ready=false;state.won=true;finished.add(chapter);remember();clue.hidden=true;
- game.classList.add('won');echo=pulse=clock;
- setButtons(text,['再玩一次','换个故事'],state.plan.length,'finish')
+ state.ready=false;state.won=true;game.classList.add('won');echo=pulse=clock;
+ setButtons(text,['再玩一次','换个故事'],'finish')
 }
-function describe(msg){
+function describe(){
  const s=state,n=s.score;
- clue.hidden=true;
  if(n===s.plan.length){
-  if(chapter===2||chapter===3){
-   s.ready=true;finished.add(chapter);remember();
-   setButtons(chapter===3?'吃完啦！碟底藏着一张礼物卡。':'下次见面，一起去做什么？',
-    [chapter===3?'挑一份礼物':'选个约会','换个故事'],n,'prize');return
-  }
-  finish(['灯亮了，欢迎回家，迷湖公主。','王冠闪闪发亮，舞会可以开始啦！','','','晨钟响起，整座城堡醒了。','晚安，迷湖公主。再点夜空试试。'][chapter]);return
+  s.ready=true;finished.add(chapter);remember();
+  setButtons(['吃完啦！碟底藏着一张礼物卡。','圣诞快乐！树下有份礼物。','元旦快乐！烟花变成了新年礼物。'][chapter],['拆开礼物','换个故事'],'prize');
+  return
  }
- let [line,options,kind='']=s.plan[n],buttons=options.split('|');
- if(kind==='stars'){
-  s.left=[0,1,2].filter(k=>!s.stars.includes(k));buttons=s.left.map(k=>['金色','粉色','湖蓝'][k])
- }
- if(kind==='key')line='锁上刻着'+['月牙','小花','星星'][s.targetKey]+'，该拿哪一把？';
- if(kind==='gifts'||kind==='notes'){clue.hidden=false;clue.textContent=kind==='notes'?'再听一次':'再看线索'}
- if(kind==='gifts'&&n===5&&(slow.matches||game.classList.contains('night-still')))line='最后一颗藏在哪里？';
- if(chapter===3&&n===6)line=['樱桃','蓝莓'][s.picks[5]]+'摆好啦，下午茶开始！';
- if(chapter===3&&n===8)line='先尝一口'+['香草','巧克力'][s.picks[1]]+'蛋糕吧。';
- setButtons(msg||line,buttons,n,kind||(buttons.length===1?'catch':'choice'))
+ let [line,options,,kind]=s.plan[n];
+ if(!chapter&&n===9)line=['樱桃','蓝莓'][s.picks[6]]+'蛋糕做好了，开茶会啦！';
+ if(!chapter&&n===11)line='尝尝里面的'+['蜜桃','蓝莓','草莓'][s.picks[4]]+'夹心吧。';
+ setButtons(line,options.split('|'),kind||(options.includes('|')?'choice':'catch'))
 }
+function playChapter(i,point){
+ const s=state,n=s.score;
+ if(letter.open||picker.open)return;
+ if(s.until){if(point)sprinkle(point);return}
+ if(s.ready||s.won){
+  if(point&&chapter===2){launch(s.picks[3],clamp(point.x,148,852),clamp(point.y,308,564),0);return}
+  if(i===1)openPicker();else if(s.ready)writeWish();else switchChapter(chapter);
+  return
+ }
+ const len=shell.children.length;
+ if(i==null)i=clamp(Math.floor((point?.x??500)*len/1000),0,len-1);
+ sprinkle(point||{x:len===3?[270,500,730][i]:532,y:582});
+ wave=clock;s.last=clock;s.starts.push(clock);s.picks.push(i);s.score++;
+ if(chapter===0){
+  if(n===3)$('instruction span').textContent='蛋糕慢慢鼓了起来。';
+  if(n===8)twinkle=clock;
+  if(n>=11)echo=clock+.45
+ }else if(chapter===1){
+  if([0,5,6,7].includes(n))chime(n===5?1:n===6?2:0);
+  if(n===6)twinkle=pulse=clock
+ }else{
+  if(n===0)chime(1);
+  if(n>=5&&n<=7){chime([1,0,2][n-5]);pulse=clock}
+  if(n===7){launch(1,505,378,.45);twinkle=clock}
+  if(n===8){
+   launch(s.picks[3],point?clamp(point.x,160,840):[234,500,762][i],point?clamp(point.y,315,530):391,0);
+   launch(1,231,430,.31);launch(0,758,363,.56);launch(s.picks[3],491,387,1.02)
+  }
+ }
+ s.until=clock+s.plan[n][2];game.dataset.motion='reward'
+}
+function update(){
+ if(state.until&&clock>=state.until){state.until=0;describe()}
+}
+
 
 function chime(i){
  if(document.querySelector('audio')?.paused===false)return;
@@ -1075,51 +1054,104 @@ const field=q=>letter.querySelector(q);
 const note=field('textarea'),receipt=field('.wish-preview'),closeNote=field('.wish-close'),options=field('.wish-options');
 const warn=field('.wish-status'),backNote=field('.wish-back'),sendNote=field('.wish-confirm'),historyList=field('.wish-list');
 let reviewing=false,pending=false,draftKey='',previousDraft='',selection=-1,library=false,lastButton=null;
-const wishTypes={
- 3:[['面霜','我想要一罐面霜','M6 9V6h12v3M5 10h14v8a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2zM10 15h4'],
-    ['精华','我想要一瓶精华','M10 7V4a2 2 0 0 1 4 0v3M9 7h6v3H9zM9 10l-2 3v7a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-7l-2-3M10 16h4'],
-    ['唇膏','我想要一支润唇膏','M9 11V5l6-3v9M8 11h8v10H8zM8 14h8']],
- 2:[['看海','下次见面，一起去看海','M3 13q2 2 4 0t4 0t4 0t5 0M3 18q2 2 4 0t4 0t4 0t5 0M7 10a5 5 0 0 1 10 0'],
-    ['野餐','下次见面，一起去野餐','M3 10h18l-3 10H6zM7 10l4-7M17 10l-4-7M10 14v2M14 14v2'],
-    ['看电影','下次见面，一起看场电影','M3 5h18v14H3zM7 5v14M17 5v14M3 10h4m10 0h4M3 14h4m10 0h4M11 10l3 2-3 2z']]
-};
+// Each design hints at the surprise. The visible postcard is also the entire message sent.
+const cards=[
+ ['睡前十分钟','卸下王冠，给脸颊一个晚安。','喜欢怎样的晚安？',['水润一点','轻盈一点','柔软一点'],'#343361','#9c80b9',
+  '<path fill="#ffe2a0" d="M95 11a25 25 0 1 0 19 35 23 23 0 0 1-19-35Z"/><path fill="#d8b1dc" d="M-4 84v-9q4-20 27-12 10-31 34-14 24-4 29 23 19-9 29 0 7-31 29-18 11-30 37-6v39Z"/><path fill="#f8dfeb" d="M0 86v-9q31-4 36-12 15-9 27 10 15-11 35 3 21-2 24-9 23-12 32 4 8-17 28-14v27Z"/>'],
+ ['花园来信','一阵风吹来，裙摆上沾了一点香。','想留住哪一缕？',['白花','柑橘','茶香','雪松'],'#8d415a','#fad1a7',
+  '<path fill="#577e69" d="M-2 85Q29 30 66 72 110 46 145 66 169 43 182 55V86Z"/>'+
+  [18,44,88,127,156].map((x,i)=>'<g transform="translate('+x+' '+[54,36,53,31,57][i]+') rotate('+(i*11-19)+')"><path d="M0 0v51" stroke="#325949" stroke-width="2"/><path fill="#86a477" d="M0 32Q-19 32-19 15Q-3 18 0 32M0 24Q17 23 16 9Q3 12 0 24"/>'+Array.from({length:6},(_,j)=>'<ellipse cy="-9" rx="7" ry="11" transform="rotate('+j*60+')" fill="'+(i%2?'#ffdfca':'#f6797d')+'"/>').join('')+'<circle r="5.6" fill="#f2ba4e"/></g>').join('')],
+ ['耳边的初雪','轻轻一转头，耳边的星星也跟着晃。','想戴上哪一种光？',['珍珠白','月光银','淡金色'],'#2a416b','#88adce',
+  [55,122].map((x,i)=>'<g transform="translate('+x+' '+(i?12:0)+')"><path d="M0 -15V30" stroke="#ffd38e" stroke-width="1.4"/><path d="M0 13L5 27 19 32 5 37 0 51 -5 37 -19 32 -5 27Z" fill="#ffdc8c"/><circle cy="32" r="5" fill="#fff9dc"/><circle cy="56" r="4" fill="#fff6d2"/></g>').join('')+
+  '<path fill="#f7f4ff" d="M0 62Q66 85 96 74T180 65V88H0Z"/>'],
+ ['冬日拥抱','城堡外起风了，替我把你裹暖一点。','拥抱是什么颜色？',['奶白','驼色','酒红','炭灰'],'#235156','#7fa99e',
+  '<path fill="#e2f3e8" d="M0 67q27-8 68-6t113-14v38H0Z"/>'+[14,41,134,162].map((x,i)=>'<path transform="translate('+x+' '+(i%2?13:0)+')" fill="#1b514e" d="M0 9L-12 29H-7L-18 46H-10L-20 64H20L10 46H18L7 29H12Z"/>').join('')+
+  '<g fill="#fff9e4"><circle cx="91" cy="60" r="22"/><circle cx="91" cy="30" r="16"/></g><circle cx="85" cy="28" r="1.8" fill="#25223b"/><circle cx="97" cy="28" r="1.8" fill="#25223b"/><path fill="#e77843" d="M91 32h12l-12 4Z"/><path stroke="#c7444c" d="M76 41q14 7 30 0m-5 1q0 22 24 20" fill="none" stroke-width="8"/>'],
+ ['沿途的笑声','把风和笑声都录下来，以后还能重播。','最想留下哪一幕？',['山间骑行','海边踏浪','日常小事'],'#286686','#ffc98f',
+  '<circle cx="119" cy="36" r="19" fill="#ffde88"/><path fill="#577b87" d="m0 56 44-32 35 30 17-14 36 19 34-33 19 15v47H0Z"/><path fill="#d9e9e1" d="m23 39 21-15 21 18-21-9-9 6Z"/><path fill="#175e65" d="M0 40q52 43 180 14v34H0Z"/><path fill="#ffdc93" d="M96 59Q50 69 87 75L100 86H64q-35-17 32-27"/><path d="M17 30V14h17M146 14h17v16M17 56v15h17m112 0h17V56" fill="none" stroke="#fff3d4" stroke-width="2.4"/>'],
+ ['小小主场','把 23 号的高光时刻，放在书桌上。','最喜欢哪一幕？',['战斧劈扣','招牌撒粉','捧起奖杯'],'#412b65','#945880',
+  '<path fill="#f8bd51" stroke="#ffdf99" stroke-width="2" d="M54 24l19-11q16 17 31 0l20 11-11 17-6-4v38H71V37l-6 4Z"/><text x="89" y="56" fill="#573674" font-size="28" font-weight="900" text-anchor="middle" font-family="Georgia,serif">23</text><g stroke="#6b4039" stroke-width="1.6"><circle cx="124" cy="60" r="16" fill="#dc733e"/><path d="M108 60h32M124 44v32m-10-28q15 11 0 24m20-24q-15 11 0 24" fill="none"/></g>'],
+ ['晴天兜风','阳光太晃眼，给眼睛留一小片阴凉。','透过什么形状看风景？',['圆圆的','方方的','猫眼形'],'#e67358','#ffdd9c',
+  '<circle cx="87" cy="50" r="32" fill="#ffeaad"/><path fill="#397688" d="M0 55h180v35H0Z"/><path stroke="#ffe28d" stroke-width="2.6" d="M60 58h55m-45 6h32m-39 7h45M76 79h20"/><g fill="#253f52"><path d="M0 84V45l61 39zm180 0V51l-45 33Z"/><path d="M25 76Q33 44 40 34Q17 40 11 49Q15 31 36 30Q20 23 10 27Q23 14 42 27Q47 8 68 14Q57 15 51 27Q69 23 77 40Q57 31 50 34Q58 44 53 57Q51 46 44 38Q36 52 34 76Z"/></g>'],
+ ['自己写一张','还有什么想藏进这张心愿笺？','',[],'#793e4a','#e3a27d',
+  '<g transform="rotate(-8 90 44)"><rect x="53" y="19" width="74" height="48" rx="4" fill="#ffedce"/><path d="m53 66 37-28 37 28" fill="#f3c89e"/><path d="M53 20l37 29 37-29" fill="#fff9df" stroke="#dba975"/><circle cx="90" cy="47" r="9" fill="#bf4d53"/><path d="M90 53q-13-10 0-9 13-1 0 9" fill="#ffe6a7"/></g>']
+];
+const assortments=[[0,1,6,7],[2,3,0,7],[4,5,6,7]];
+function postcard(id,large=false){
+ const [title,,,,from,to,shape]=cards[id],ref='castle-card-'+id+(large?'-big':'');
+ const lights=Array.from({length:18},(_,j)=>{
+  const x=(17+j*57)%173+3,y=(11+j*j*9)%57+4;
+  return j%4?'<circle cx="'+x+'" cy="'+y+'" r=".95"/>':'<path transform="translate('+x+' '+y+')" d="M0-4 1-1 4 0 1 1 0 4-1 1-4 0-1-1Z"/>'
+ }).join('');
+ return '<svg aria-hidden="true" viewBox="0 0 180 84" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="'+ref+'" x2="0%" y2="100%"><stop stop-color="'+from+'"/><stop offset="1" stop-color="'+to+'"/></linearGradient></defs><rect width="180" height="84" fill="url(#'+ref+')"/><g fill="#ffe7b0">'+lights+'</g>'+shape+'</svg>'
+}
+
+
 function records(){
  try{
   const rows=JSON.parse(localStorage.getItem(historyKey)||'[]');
-  return rows.filter(r=>r&&typeof r.note==='string'&&[2,3].includes(r.story)&&Number.isFinite(r.time)&&typeof r.id==='string')
+  return rows.filter(r=>r&&typeof r.note==='string'&&(receiptIds.includes(r.story)||[2,3].includes(r.story))&&Number.isFinite(r.time)&&typeof r.id==='string')
  }catch{return []}
 }
 function saveRecord(id,message){
  try{
   const rows=records().filter(r=>r.id!==id);
-  rows.unshift({id,note:message,time:Date.now(),story:chapter});
+  rows.unshift({id,note:message,time:Date.now(),story:receiptIds[chapter]});
   localStorage.setItem(historyKey,JSON.stringify(rows));
   return true
  }catch{return false}
 }
+const panel=document.createElement('section');panel.className='wish-detail';options.after(panel);
+const art=document.createElement('div');art.className='wish-scene';panel.append(art);
+const prompts=document.createElement('div');prompts.className='wish-prompts';panel.append(prompts);
+let preference='',manuscripts={};
 function previewText(){
  const extra=note.value.trim();
- if(selection===3)return extra;
- return selection<0?'':wishTypes[chapter][selection][1]+(extra?'。'+extra:'。')
+ if(selection===7)return extra;
+ if(selection<0)return '';
+ return '「'+chapters[chapter][0]+'」\n'+cards[selection][0]+(preference?' · '+preference:'')+(extra?'\n'+extra:'')
 }
-function letterView(next){
- reviewing=next;warn.textContent='';historyList.hidden=true;field('.wish-actions').hidden=false;
- const cake=chapter===3;
- field('header span').textContent=cake?'✦　下午茶的隐藏礼物':'✦　星空下的邀请';
- field('h3').textContent=next?'迷湖公主的心愿笺':cake?'想拆开哪份礼物？':'下次见面，一起去…';
- options.hidden=next;field('.wish-write').hidden=next||selection<0;
- field('label').textContent=selection===3?'我的心愿':cake?'喜欢的品牌或款式（选填）':'再加一句（选填）';
- note.placeholder=selection===3?'我想……':cake?'比如，清爽一点的……':'比如，想去的地方……';
- receipt.hidden=!next;receipt.textContent=next?previewText():'';
- field('.wish-privacy').textContent=next?'只寄给讲故事的我，本机也会留一份。':'';
- field('.wish-privacy').hidden=!next;
- backNote.hidden=!next;sendNote.textContent=next?'确认寄出':'看看心愿笺';
+function present(view){
+ reviewing=view==='review';warn.textContent='';
+ const history=view==='history',pick=view==='pick',edit=view==='edit',custom=selection===7;
+ field('header span').textContent='✦　'+(history?'迷湖公主的城堡':chapters[chapter][0]);
+ field('h3').textContent=history?'我的心愿':pick?'挑一张喜欢的小画':reviewing?'迷湖公主的心愿笺':cards[selection][0];
+ historyList.hidden=!history;options.hidden=!pick;
+ panel.hidden=history||pick;prompts.hidden=!edit||custom;
+ receipt.hidden=!reviewing;receipt.textContent=reviewing?previewText():'';
+ field('.wish-write').hidden=!edit;
+ field('label').textContent=custom?'写下心愿':'再添一句（选填）';
+ note.placeholder=custom?'我想……':'还想悄悄说点什么？';
+ field('.wish-privacy').textContent=history?'这里只显示在这个浏览器里寄出的心愿。':'只寄给讲故事的我，本机也会留一份。';
+ field('.wish-privacy').hidden=!history&&!reviewing;
+ field('.wish-actions').hidden=history||pick;
+ backNote.textContent=reviewing?'再改一下':'换一张';
+ sendNote.textContent=reviewing?'确认寄出':'看看心愿笺';
  field('output').textContent=note.value.length+' / 120';
- [...options.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(selection===i)));
- fitLetter()
+ if(!panel.hidden){
+  const card=cards[selection];
+  art.innerHTML=postcard(selection,true);
+  prompts.replaceChildren();
+  if(edit&&!custom){
+   const line=document.createElement('p');line.textContent=card[1];prompts.append(line);
+   const prompt=document.createElement('strong');prompt.textContent=card[2];prompts.append(prompt);
+   const choices=document.createElement('div');choices.className='wish-swatches';
+   card[3].forEach(str=>{
+    const btn=document.createElement('button');btn.type='button';btn.textContent=str;
+    btn.setAttribute('aria-pressed',String(preference===str));
+    btn.onclick=()=>{
+     preference=preference===str?'':str;
+     [...choices.children].forEach(b=>b.setAttribute('aria-pressed',String(b.textContent===preference)))
+    };
+    choices.append(btn)
+   });
+   prompts.append(choices)
+  }
+ }
+ fitLetter();field('form').scrollTop=0
 }
 function forgetNote(){
- draftKey=previousDraft=note.value=receipt.textContent='';selection=-1;reviewing=false
+ draftKey=previousDraft=note.value=receipt.textContent=preference='';selection=-1;reviewing=false;manuscripts={}
 }
 function fitLetter(){
  if(!letter.open)return;
@@ -1135,30 +1167,34 @@ function revealLetter(){
 function writeWish(){
  if(!state.ready||letter.open)return;
  library=false;options.replaceChildren();
- [...wishTypes[chapter],['自己写','','M4 20l4-1 12-12-3-3L5 16zM14 7l3 3']].forEach(([name,,path],i)=>{
+ for(const id of assortments[chapter]){
   const el=document.createElement('button');el.type='button';
-  el.innerHTML=icon(path)+name;
+  el.innerHTML=postcard(id)+'<span>'+cards[id][0]+'</span>';
   el.onclick=()=>{
-   if(selection!==i)note.value='';
-   selection=i;letterView(false);
-   if(i===3)note.focus()
+   selection=id;preference=manuscripts[id]?.preference||'';note.value=manuscripts[id]?.text||'';
+   present('edit');
+   if(id===7)note.focus()
   };
   options.append(el)
- });
- letterView(false);revealLetter()
+ }
+ present(selection<0?'pick':'edit');revealLetter()
 }
+backNote.onclick=()=>{
+ if(pending)return;
+ if(reviewing){present('edit');return}
+ manuscripts[selection]={preference,text:note.value};selection=-1;preference=note.value='';present('pick')
+};
+
+
 function renderHistory(){
  const rows=records();
- field('header span').textContent='✦　迷湖公主的城堡';
- field('h3').textContent='我的心愿';
- field('.wish-privacy').hidden=false;field('.wish-privacy').textContent='这里只显示在这个浏览器里寄出的心愿。';
- warn.textContent='';historyList.hidden=false;historyList.replaceChildren();
+ present('history');historyList.replaceChildren();
  if(!rows.length){
   const empty=document.createElement('p');empty.textContent='第一张心愿笺，等你来寄。';historyList.append(empty)
  }
  rows.forEach(r=>{
   const card=document.createElement('article'),head=document.createElement('small'),text=document.createElement('p'),remove=document.createElement('button');
-  head.textContent=new Date(r.time).toLocaleDateString('zh-CN')+' · '+chapters[r.story][0]+' · 已寄出';
+  head.textContent=new Date(r.time).toLocaleDateString('zh-CN')+' · '+(r.story===3?'城堡下午茶':r.story===2?'往日心愿':chapters[receiptIds.indexOf(r.story)][0])+' · 已寄出';
   text.textContent=r.note;remove.type='button';remove.textContent='移除本机记录';
   remove.onclick=()=>{
    if(!remove.dataset.armed){remove.dataset.armed='yes';remove.textContent='确认移除本机记录';return}
@@ -1167,17 +1203,12 @@ function renderHistory(){
   };
   card.append(head,text,remove);historyList.append(card)
  });
- for(const id of [3,2]){
-  const go=document.createElement('button');go.type='button';go.className='wish-go';
-  go.textContent=(id===3?'去下午茶找礼物':'去星瓶约一次见面')+'  ›';
-  go.onclick=()=>{letter.close();if(chapter!==id||state.won)switchChapter(id)};
-  historyList.append(go)
- }
+ const go=document.createElement('button');go.type='button';go.className='wish-go';
+ go.textContent='去挑个故事  ›';go.onclick=()=>{letter.addEventListener('close',openPicker,{once:true});letter.close()};
+ historyList.append(go)
 }
-$('history').onclick=()=>{
- library=true;options.hidden=receipt.hidden=field('.wish-write').hidden=field('.wish-actions').hidden=true;
- renderHistory();revealLetter()
-};
+$('history').onclick=()=>{library=true;renderHistory();revealLetter()};
+
 window.visualViewport?.addEventListener('resize',fitLetter);
 window.visualViewport?.addEventListener('scroll',fitLetter);
 letter.addEventListener('cancel',e=>{if(pending)e.preventDefault()});
@@ -1187,7 +1218,7 @@ letter.addEventListener('close',()=>{
 });
 note.addEventListener('input',()=>{field('output').textContent=note.value.length+' / 120';warn.textContent=''});
 closeNote.onclick=()=>{if(!pending)letter.close()};
-backNote.onclick=()=>{if(reviewing)letterView(false)};
+
 letter.querySelector('form').onsubmit=async event=>{
  event.preventDefault();
  if(pending||library||!state.ready)return;
@@ -1195,7 +1226,7 @@ letter.querySelector('form').onsubmit=async event=>{
  if(selection<0){warn.textContent='先挑一个喜欢的吧。';return}
  if(!message){warn.textContent='写下你的心愿吧。';note.focus();return}
  if(!reviewing){
-  note.blur();letterView(true);field('form').scrollTop=0;return
+  note.blur();present('review');field('form').scrollTop=0;return
  }
 
  if(!['https://xmh.formihu.cn','https://shaunwyh.github.io'].includes(location.origin)){
@@ -1233,113 +1264,7 @@ function sprinkle(p){
  }
  if(sparks.length>64)sparks.splice(0,sparks.length-64)
 }
-const clue=document.createElement('button');
-clue.type='button';clue.className='night-clue';clue.hidden=true;$('bottom').appendChild(clue);
-clue.onclick=()=>showClue();
-const kindNow=()=>state.plan[state.score]?.[2];
-function showClue(){
- const s=state;
- if(s.demo||s.won||s.until||!['gifts','notes'].includes(kindNow()))return;
- clue.hidden=true;s.demo=true;s.hint=-1;s.roundStart=clock;
- if(chapter===1){
-  s.round=(s.score-1)/2;
-  s.opened.clear();s.wrongAt=-1;
-  const shuffle=s.round===2&&!slow.matches&&!game.classList.contains('night-still');
-  s.swap=shuffle?(s.order[s.round]+1+(s.order[0]%2))%3:null;
-  setButtons(shuffle?'看准宝石，盒子要换位啦。':'记住宝石藏进了哪一盒。',['看好宝石'],s.score,'catch')
- }else{
-  s.playIndex=-1;
-  setButtons('跟着亮光，记住这段旋律。',tones,s.score,'notes');ringDemo(0)
- }
- game.dataset.motion='clue'
-}
-function ringDemo(k){
- const s=state;
- s.playIndex=k;
- const i=s.notes[k]??-1;
- s.hint=i;s.hit=i;s.last=clock;
- shell.querySelectorAll('.night-extra').forEach((el,j)=>el.classList.toggle('cue',i===j));
- if(i>=0){chime(i);wave=clock;sprinkle({x:540+164*(i-1),y:560})}
-}
-function tickClue(){
- const s=state,elapsed=clock-s.roundStart;
- if(chapter===4){
-  const k=Math.floor(elapsed/.71);
-  if(k<s.notes.length&&s.playIndex!==k)ringDemo(k);
-  if(k<s.notes.length)return;
-  s.hint=-1;s.hit=-1
- }else if(elapsed<(s.swap==null?1.52:2.58))return;
- s.demo=false;describe()
-}
-function playChapter(i,point){
- const s=state,n=s.score,kind=kindNow(),len=shell.children.length;
- if(letter.open||picker.open)return;
- if(s.until||s.demo){if(point)sprinkle(point);return}
- if(s.won){
-  if(point&&chapter===5){launch(s.picks[4],clamp(point.x,145,855),clamp(point.y,310,581),0);return}
-  if(i===1)openPicker();else switchChapter(chapter);
-  return
- }
- if(s.ready){if(i===1)openPicker();else writeWish();return}
- if(i==null){
-  const x=point?.x??500;
-  i=clamp(Math.floor(x*len/1000),0,len-1);
-  if(kind==='notes')i=clamp(1+Math.round((x-568)/155),0,2);
-  if(kind==='stars'&&point){
-   const ds=s.left.map(j=>{const pos=at(wishes[j]);return Math.hypot(pos.x-x,pos.y-point.y)});
-   i=ds.indexOf(Math.min(...ds))
-  }
- }
- const picked=point||{x:len===3?[244,500,756][i]:505,y:602};
- sprinkle(picked);wave=wiggle=earTwitch=clock;
- if(kind==='gifts'||kind==='notes'||kind==='key'){
-  const correct=kind==='notes'?s.notes[s.beat]:kind==='key'?s.targetKey:s.order[s.round];
-  if(kind==='notes')chime(i);
-  if(i!==correct){
-   s.wrong=clock;s.wrongAt=i;
-   if(kind==='gifts'){
-    s.opened.add(i);describe(s.opened.size>1?'只剩一个盒子啦！':correct<i?'左边有道亮光。':'右边有道亮光。')
-   }else if(kind==='notes'){s.hint=correct;describe('这一下是「'+tones[correct]+'」，再试试。')}
-   else describe('对一对锁上的'+['月牙','小花','星星'][correct]+'图案。');
-   return
-  }
-  if(kind==='notes')s.beat++;
- }
- if(kind==='stars'){i=s.left[i];s.stars.push(i)}
- if(kind==='listen'){
-  s.round++;s.beat=0;s.notes=mixKeys().slice(0,2+s.round);
-  if(s.round===2)s.notes.push(s.notes[0])
- }
- if(chapter===0&&n===1)shake=clock;
- if(chapter===4&&n===0)chime(1);
- if(chapter===5){
-  if(kind==='sky')launch(s.picks[4],point?clamp(point.x,152,848):[230,500,770][i],point?clamp(point.y,319,544):[435,346,446][i],0);
-  if(n===8){launch(1,222,400,0);launch(0,728,378,.35);launch(2,490,446,.77);launch(s.picks[4],315,346,1.25)}
- }
- s.last=clock;s.hit=i;s.hint=-1;s.starts.push(clock);s.picks.push(i);s.score++;
- if(chapter===3&&n>=8)echo=clock+.45;
- if(chapter===4&&s.score===s.plan.length){s.encore=[1,0,2,0,1,2];s.finalBeat=-1}
- const delays=[[.2,.64,.46,.73,1.16,.68,.48,.56],[.25,.77,.45,.77,.45,.77,.45,1.03],[.28,.56,.56,.56,.78,.42,.58],[.45,.27,.86,1.32,.43,.46,.72,.8,1,1.28],[],[.24,.4,.45,.52,.26,.53,1.24,.54,1.7]];
- const delay=chapter===4?(s.encore?2.41:kind==='listen'?.15:.17):delays[chapter][n];
- s.until=clock+delay;
- clue.hidden=true;game.dataset.motion='reward';
- if(kind==='gifts')$('instruction span').textContent='找到了！';
- if(chapter===3&&n===3)$('instruction span').textContent='叮！蛋糕慢慢鼓了起来。';
- if(s.encore)$('instruction span').textContent='听，整座城堡都在唱歌。';
-}
-function update(dt){
- const s=state;
- if(s.demo){tickClue();return}
- if(!s.until)return;
- if(s.encore){
-  const k=Math.floor((clock-s.starts[s.starts.length-1])/.39);
-  if(k<s.encore.length&&k!==s.finalBeat){s.finalBeat=k;s.hint=s.hit=s.encore[k];s.last=clock;chime(s.hit)}
- }
- if(clock<s.until)return;
- s.until=0;
- if(s.encore)s.hint=-1;
- if(kindNow()==='gifts'||kindNow()==='notes'&&s.beat===0)showClue();else describe()
-}
+
 canvas.addEventListener('click',e=>{
  const r=canvas.getBoundingClientRect();
  playChapter(null,e.detail?{x:(e.clientX-r.left)*1000/r.width,y:(e.clientY-r.top)*1020/r.height}:null)
@@ -1350,12 +1275,12 @@ canvas.addEventListener('keydown',e=>{
 
 function serveTea(t,sec,elapsed){
  const s=state,n=s.score,a=t-s.last,c=tea;
- const mixBatter=n===3?smooth(a/.85):0,serve=elapsed(7,.8),bite=elapsed(8,.95),last=elapsed(9,.92);
- c.card.visible=n<2||n>=10;
- c.card.position.set(n>=10?.37:1.63,n>=10?1.83+elapsed(9,1.2)*.38:1.32+.074*sin(sec*2),n>=10?.96:1.54);
- c.card.rotation.set(-.36,-.26,n>=10?-.205:.14);
- c.card.scale.setScalar(n>=10?1.22*smooth((a-.64)/.52):.87*(1-elapsed(0,.43)));
- c.gift.visible=n>=10;c.gift.position.set(-.37,.79,0);c.gift.scale.setScalar(smooth((a-.61)/.52));
+ const mixBatter=n===3?smooth(a/.85):0,serve=elapsed(10,.8),bite=elapsed(11,.95),last=elapsed(12,.92);
+ c.card.visible=n<2||n>=13;
+ c.card.position.set(n>=13?.37:1.63,n>=13?1.83+elapsed(12,1.2)*.38:1.32+.074*sin(sec*2),n>=13?.96:1.54);
+ c.card.rotation.set(-.36,-.26,n>=13?-.205:.14);
+ c.card.scale.setScalar(n>=13?1.22*smooth((a-.64)/.52):.87*(1-elapsed(0,.43)));
+ c.gift.visible=n>=13;c.gift.position.set(-.37,.79,0);c.gift.scale.setScalar(smooth((a-.61)/.52));
  c.gift.rotation.y=.24*sin(sec*1.8);
  c.bowl.visible=n>0&&n<4;c.bowl.scale.setScalar(elapsed(0,.44));
  c.whisk.position.x=.58+.47*sin(mixBatter*5*pi);c.whisk.position.z=.52*cos(mixBatter*5*pi);
@@ -1363,19 +1288,33 @@ function serveTea(t,sec,elapsed){
  c.batter.children[0].material=paint(s.picks[1]?'#864434':'#f5c780');
  c.oven.visible=n===4&&a<1.16;c.oven.scale.setScalar(1-smooth((a-.97)/.19));
  c.loaf.scale.y=.12+.784*elapsed(3,.97);c.loaf.position.y=.48+c.loaf.scale.y*.5;
- c.base.color.set(s.picks[1]?'#834434':'#e0a057');c.cream.color.set(s.picks[4]?'#94bf72':'#f47993');
- const cut=elapsed(6,.68),eat=sin(pi*bite)+sin(pi*last);
- c.knife.visible=n===7&&a<.74;c.knife.position.set(-.74+.87*cut,2.78-1.16*sin(pi*cut),.73);
+ c.base.color.set(s.picks[1]?'#834434':'#e0a057');c.cream.color.set(['#f47993','#94bf72','#fff1cf'][s.picks[5]??0]);
+ c.filling.color.set(['#f4a04b','#825ab1','#e13e59'][s.picks[4]??2]);
+ const candle=elapsed(7,.58),puff=elapsed(8,.81);
+ c.shapes.forEach((shape,i)=>shape.visible=i===(s.picks[7]??0));
+ c.holder.visible=n>=8&&puff<1;
+ c.holder.scale.setScalar(candle*(1-smooth((puff-.55)/.45)));
+ c.flame.scale.setScalar((1+.083*sin(sec*9))*(1-smooth(puff*2)));c.flame.rotation.z=-.086*sin(sec*6)-puff*1.26;
+ c.holder.rotation.z=.23*(1-candle);
+ if(puff>0&&puff<1){top.rotation.x=.24*sin(pi*puff);head.rotation.y=.38;head.rotation.x=.072}
+ const zoom=slow.matches?0:(elapsed(4,.75)-elapsed(10,.79))*.077;
+ cam.zoom=1+zoom;camTarget.copy(cameraHome);camTarget.y-=zoom*3.4;view()
+ const cut=elapsed(9,.68),eat=sin(pi*bite)+sin(pi*last);
+ c.knife.visible=n===10&&a<.74;c.knife.position.set(-.74+.87*cut,2.78-1.16*sin(pi*cut),.73);
  c.knife.rotation.y=mix(-1.11,.18,cut);c.knife.rotation.x=-.23;
  c.plate.scale.set(1-.24*serve,1,1-.24*serve);
- cakes.forEach(({piece,icing,toppers},j)=>{
+ cakes.forEach(({piece,upper,jam,icing,toppers},j)=>{
   piece.visible=(n===0||n>=4&&t-s.starts[3]>=1.03)&&(j?last<.87:serve<1);
-  icing.visible=n===0||n>=5;icing.scale.y=n===0?1:elapsed(4,.37);
+  icing.visible=n===0||n>=6;icing.scale.y=n===0?1:elapsed(5,.48);
   toppers.forEach((g,i)=>{
-   g.visible=i===(s.picks[5]??0)&&(n===0||n>=6);
-   g.position.y=1.21+(n?1-elapsed(5,.44):0)*1.13
+   g.visible=i===(s.picks[6]??0)&&(n===0||n>=7);
+   g.position.y=1.21+(n?1-elapsed(6,.44):0)*1.13
   });
   const scale=n<4?1:clamp((t-s.starts[3]-1.03)/.275);
+  const fill=n===0?1:elapsed(4,.68),spread=smooth(fill*1.55);
+  upper.position.y=.74*sin(pi*fill)-.097*(1-spread);
+  jam.visible=fill>0;jam.scale.set(spread,1+.417*sin(pi*fill),spread);
+  icing.rotation.y=n===6?.256*sin(pi*elapsed(5,.53)):0;
   if(!j){
    piece.position.set(.97*serve,.775,-.55*serve);piece.scale.setScalar(scale*(1-serve));return
   }
@@ -1384,7 +1323,7 @@ function serveTea(t,sec,elapsed){
   piece.position.set(-.54*cut-.34*serve+.31*u-2.59*eat,.775+.49*sin(pi*serve)+1.32*eat,.831*cut-1.32*serve+.32*eat);
   piece.rotation.y=serve*1.51;piece.rotation.x=-eat*.22
  });
- c.fork.visible=n>=8&&n<=10&&last<.94;
+ c.fork.visible=n>=11&&n<=13&&last<.94;
  c.fork.rotation.set(-.247-eat*.38,1.25,-.045);c.fork.position.set(.13-2.48*eat,.91+1.36*eat,.28);
  if(eat>.19){
   top.rotation.x=.166*eat;
@@ -1393,98 +1332,85 @@ function serveTea(t,sec,elapsed){
   if(eat>.8)eyes.forEach((e,i)=>e.children.forEach(m=>m.visible=m===smiles[i]))
  }
 }
-function moveGems(t,sec,elapsed){
- const s=state,n=s.score,a=t-(s.roundStart??t);
- const r=Math.max(0,s.round),which=s.order[r],shown=s.demo&&a<1.27;
- const shift=s.demo&&s.swap!=null?1-smooth((a-1.39)/1.05):0;
- const open=n===r*2+2;
- for(const [i,{g,lid,flower}] of giftBoxes.entries()){
-  const d=!shift?0:i===which?s.swap-i:i===s.swap?which-i:0,loc=i+d*shift;
-  g.position.set((loc-1)*3.01,.30,2.33-.27*abs(loc-1)+(i===which?.68:-.68)*sin(pi*shift));
-  const yes=which===i&&(shown||open),wrong=s.opened.has(i);
-  lid.rotation.x=yes?-.91:wrong?-.45:0;lid.position.y=yes?1.52:1.1;lid.position.z=yes?-.52:0;
-  flower.visible=wrong;flower.position.y=1.54;flower.rotation.z=.25*sin(sec*2)
- }
- const wearing=elapsed(7,.87);
- crown.position.y=.652+.67*(1-wearing);crown.scale.setScalar(1.53-.53*wearing);
- for(const [j,gem] of jewels.entries()){
-  const travel=elapsed(j*2+2,.64),socket=crown.localToWorld(vec([-.19,.19,0][j],j===2?.276:.148,.298)),g=giftBoxes[s.order[j]].g;
-  gem.visible=travel>0||j===r&&(shown||open);
-  const lift=shown?1-smooth((a-.87)/.41):1;
-  gem.position.set(g.position.x,1.36+1.14*lift+.132*sin(sec*3),g.position.z);
-  gem.position.lerp(socket,travel);gem.position.y+=.921*sin(pi*travel);
-  gem.scale.setScalar(1-travel*.813);gem.rotation.y=sec*1.337
- }
-}
 function playPose(t,sec){
  const s=state,n=s.score,a=t-s.last;
  const elapsed=(index,period)=>s.starts[index]==null?0:smooth((t-s.starts[index])/period);
  const beat=sin(pi*clamp(a/.58)),ease=slow.matches?0:1;
- const opening=chapter===0,show=chapter===5,hide=chapter===1,ringing=chapter===4;
- const walk=opening?elapsed(4,1.16):0,spin=show?elapsed(6,1.22):hide?elapsed(7,1.01):0;
- const stride=sin(walk*10*pi),jump=.135*beat*ease;
- const x=opening?mix(2.58,-2.05,walk):hide?-1.62:ringing?-3.14:show?-1.46+spin*1.1:-2.37;
- const z=opening?1.19:hide?-.96:show?1.57:1.03;
- const y=opening?.377+.159*sin(pi*walk):.309;
- const size=opening?1.246:hide?1.28:show?1.625:ringing?1.28:1.53;
- girl.position.set(x,y+jump+abs(stride)*.108,z);girl.scale.setScalar(size);
- girl.rotation.y=(opening?-.33-.88*sin(pi*walk):hide?.047:show?.16:.31)+spin*TAU*(show&&s.picks[6]===1?2:1)*ease;
- girlShadow.position.set(x,y,z);girlShadow.scale.set(1.85*size,1.21*size,1);
+ const spin=chapter===2?elapsed(4,1.23):0;
+ const x=chapter===1?-2.46:-2.37,z=1.03,size=1.53;
+ girl.position.set(x,.309+.127*beat*ease,z);girl.scale.setScalar(size);
+ girl.rotation.y=.31+spin*TAU*(s.picks[4]===1?2:1)*ease;
+ girlShadow.position.set(x,.309,z);girlShadow.scale.set(1.85*size,1.21*size,1);
  const dance=sin(pi*spin)*ease;
  gown.scale.x=gown.scale.z=1+.32*dance;gown.rotation.y=.07*sin(sec*1.9);
  top.rotation.z+=.15*dance*sin(spin*TAU)-.043*beat;head.rotation.x=-.116+.114*beat;
- head.rotation.y=opening?-.096:.047+.087*sin(sec*1.01);
- paint(rose).color.set(show?[rose,'#418fc0','#9863ba'][s.picks[1]??0]:rose);
- paint(pink).color.set(show?[pink,'#80bfe1','#c18add'][s.picks[1]??0]:pink);
- for(let i=0;i<2;i++){
-  boots[i].position.z=.084+(i?1:-1)*.139*stride;
-  arms[i].shoulder.rotation.z+=(i?1:-1)*dance*.89
- }
- cat.visible=catShadow.visible=opening&&n<5;
- cat.position.set(4.11,.367+.153*beat,1.72);cat.scale.setScalar(.8);cat.rotation.y=-.74;face.rotation.x=-.22;
- catShadow.position.set(4.11,.393,1.72);catShadow.scale.set(1.32,.82,1);
- lamp.visible=opening&&n>=1&&n<=6;
- lamp.position.set(x+.792,1.23+.071*sin(sec*3),z+.534);lamp.scale.setScalar(1.23);
- if(opening){
-  fold(elapsed(3,.74));gate.rotation.y=-1.78*elapsed(5,.65);doorLight.material.opacity=.897*elapsed(5,.65);
-  keys.forEach((g,j)=>{
-   const pick=elapsed(2,.43),chosen=s.picks[2]===j,turn=elapsed(5,.65);
-   g.visible=n>=2&&n<=6&&(!pick||chosen||pick<1);
-   g.position.set(mix([-.93,.33,1.61][j],x-.82,pick),mix(2.91+.142*sin(sec*2+j),2.01,pick)+.72*(1-elapsed(1,.57)),1.87);
-   g.rotation.z=-.146+turn*TAU+(s.wrongAt===j?.29*sin((t-s.wrong)*26)*clamp(1-(t-s.wrong)/.58):0);
-   g.scale.setScalar(1.17*(chosen?1-turn:1-pick))
+ head.rotation.y=.047+.087*sin(sec*1.01);
+ paint(rose).color.set(chapter===2?[rose,'#418fc0','#9863ba'][s.picks[1]??2]:chapter===1?'#b1273b':rose);
+ paint(pink).color.set(chapter===2?[pink,'#80bfe1','#c18add'][s.picks[1]??2]:chapter===1?'#dd4b50':pink);
+ for(let i=0;i<2;i++)arms[i].shoulder.rotation.z+=(i?1:-1)*dance*.89;
+ lamp.visible=false;
+ if(!chapter){serveTea(t,sec,elapsed);return}
+ const start=n===0;
+ if(chapter===1){
+  const b=pine;
+  b.trunk.scale.setScalar(start?.914*(1-elapsed(0,.4)):elapsed(1,.83)*.925);
+  b.cone.visible=n===1||n===2&&a<.6;b.cone.scale.setScalar(elapsed(0,.43)*(1-elapsed(1,.62)));
+  b.sash.color.set(['#d23341','#edb245','#7ecfeb'][s.picks[2]??1]);
+  b.bulb.color.set(['#fff7df','#ee3041','#73d7be'][s.picks[3]??1]);
+  for(const [i,part] of [b.strings,b.baubles,b.candy,b.garland].entries()){
+   const u=start?1:elapsed(i+2,.58);
+   part.visible=u>0;part.scale.setScalar(u);part.rotation.y=(1-u)*ease*pi
+  }
+  b.lamps.forEach(({lamp,halo},i)=>{
+   lamp.material.color.set(s.picks[5]?['#ff646e','#ffd865','#9cdcff','#6ef1be'][i%4]:'#ffdd87');
+   halo.material.opacity=.65+.29*sin(sec*3+i)
   });
-  if(n>=7)windows.forEach(w=>w.material.opacity=1)
- }
- pins.forEach((p,k)=>p.visible=opening&&n===8&&s.picks[7]===k);
- crown.position.y=.652;crown.scale.setScalar(1);
- if(hide)moveGems(t,sec,elapsed);
- if(chapter===2){
-  const {seal,card,ribbon}=bottleParts,cap=1-elapsed(0,.32)+elapsed(5,.42);
-  seal.position.y=3.29+1.43*(1-cap);seal.scale.setScalar(cap);ribbon.visible=n>=6;
-  card.visible=n===7;card.position.set(.02,2.94+elapsed(6,.59),1.64);card.rotation.set(-.36,.12,.12);
-  card.scale.setScalar(elapsed(6,.59));
-  wishes.forEach((g,i)=>{
-   const index=s.stars.indexOf(i),u=index>=0?elapsed(index+1,.57):0;
-   g.position.set(mix([-1.65,.75,3.58][i]+.194*sin(sec+i),[.29,1.13,.74][i],u),mix([4.35,4.61,3.15][i]+.177*sin(sec*1.45+i),[1.54,1.54,2.28][i],u)+.57*sin(pi*u),1.06);
-   g.rotation.z=.194*sin(sec*2+i)+u*TAU;g.scale.setScalar(1.27+.102*cos(sec*3+i)-.28*u)
-  })
- }
- if(chapter===3)serveTea(t,sec,elapsed);
- if(ringing){
-  bells.forEach(({g,halo},i)=>{
-   const cue=i===s.hint,age=i===s.hit?a:i===s.wrongAt?t-s.wrong:10;
-   g.rotation.z=.31*sin(12*age)*Math.exp(-2.9*age)+(cue?.063:.013)*sin(sec*3);
-   halo.material.opacity=s.won?.78:cue?.91:.08
+  const rise=start?1:elapsed(6,.91);
+  b.star.visible=rise>0;b.star.position.set(-2.97*(1-rise),2.4+rise*2.62+sin(pi*rise)*1.13,.76*(1-rise));
+  b.star.rotation.z=rise*TAU*ease+.092*sin(sec*2);
+  const u=elapsed(7,.96);
+  b.snow.scale.set(1+u,.994-u*.94,1);b.gift.visible=u>0;b.gift.scale.setScalar(u);
+  b.gift.rotation.y=-.38-.18*sin(sec*1.4);
+  if(n===7)arms[1].shoulder.rotation.z+=sin(pi*rise)*1.2
+ }else{
+  const b=midnight;
+  const count=elapsed(5,.61)+elapsed(6,.61)+elapsed(7,.77),mid=elapsed(8,.91);
+  b.hour.rotation.z=.112*(1-count/3);b.second.rotation.z=(3-count)*TAU/12-TAU*elapsed(0,.61)*ease;
+  b.tower.scale.setScalar(1-.593*mid);b.tower.position.set(1.01+2.39*mid,.31,1.565-.41*mid);
+  b.gift.visible=mid>0;b.gift.position.y=.31+3.58*(1-mid);b.gift.rotation.y=-.17+.13*sin(sec*2);b.gift.scale.setScalar(1.411*mid);
+  b.lanterns.forEach((g,j)=>{
+   const u=(sec*.104+j*.19)%1,lift=elapsed(2,.72);
+   g.position.set(-4.6+(j*3.03)%9.32+.35*sin(j+sec)+(s.picks[2]?1:-1)*lift*u,1.24+u*(start?4.63:lift*4.83),-1.3);
+   g.scale.setScalar((start?1:lift)*(1.13+.16*sin(sec+j))*sin(pi*u))
   });
-  windows.forEach((w,j)=>w.material.opacity=n>=[4,8,13][j%3]?.98:.09);doorLight.material.opacity=s.won?.95:.05
+  windows.forEach((w,i)=>w.material.opacity=count>i%3?.93:.24)
  }
- if(show)frames3D.forEach((g,j)=>{
-  const u=(sec*.11+j*.19)%1;
-  g.visible=n===0||n>=3;
-  g.position.set(-4.6+(j*3.03)%9.32+.35*sin(j+sec)+(s.picks[3]?1:-1)*elapsed(3,.65)*u,1.13+u*(n===3?1.55:4),-1.3);
-  g.scale.setScalar((1.12+.16*sin(sec+j))*sin(pi*u))
- })
+}
+function festivalSky(c,t){
+ const s=state;
+ if(chapter===1){
+  c.save();c.fillStyle='#fff9ef';
+  for(let i=0;i<68;i++){
+   const r=1+i%4,u=(i*.618+(slow.matches?0:t)*(.042+r*.016))%1;
+   c.globalAlpha=.41+.45*sin(pi*u);
+   c.beginPath();c.arc(20+(77.67*i)%950+sin(7*u+i)*21,176+u*682,r,0,TAU);c.fill()
+  }
+  c.restore()
+ }
+ if(!chapter&&s.score===9){
+  const u=clamp((t-s.last)/.86);
+  c.save();c.globalAlpha=.8*sin(pi*u);c.lineWidth=4;c.strokeStyle='#fffada';c.lineCap='round';
+  for(let i=0;i<3;i++){
+   const y=522+i*19;
+   c.beginPath();c.moveTo(397+u*103,y);c.bezierCurveTo(451+u*106,y-6,517+u*143,y+35,541+u*122,y-36);c.stroke()
+  }
+  c.restore()
+ }
+ if(chapter===2&&s.score>=5&&s.score<=8){
+  const count=8-s.score;
+  c.save();c.font='bold 56px Georgia,serif';c.textAlign='center';c.fillStyle='#fff2bb';c.shadowColor='#76343f';c.shadowBlur=9;
+  c.fillText(count?String(count):'00:00',480,386);c.restore()
+ }
 }
 
 
@@ -1508,37 +1434,16 @@ function launch(shape,x,y,lag){
 }
 function celebration(c,t){
  const s=state,age=t-s.last;
- if(chapter===1&&s.demo&&game.classList.contains('night-still')){
-  const k=s.order[s.round];c.save();c.fillStyle='#ffe492';sparkle(c,500+251*(k-1),575,57);c.restore()
- }
- if(chapter===2&&s.score>=5){
-  const pos=wishes.map(at);
-  c.save();c.beginPath();c.strokeStyle='#fff9b8';c.lineWidth=4;c.shadowColor='#ffbd54';c.shadowBlur=16;
-  pos.forEach(({x,y})=>c.lineTo(x,y));c.closePath();c.stroke();c.restore()
- }
- if(chapter===4){
-  const a=s.hint;
-  for(let j=0;j<3;j++){
-   const p=at(bells[j].g);
-   if(a===j){
-    c.save();c.fillStyle='#fff0a7';c.shadowColor='#ffbe58';c.shadowBlur=14;
-    sparkle(c,p.x,p.y-51+10*sin(t*4),29);c.restore()
-   }
-   if(j===s.hit&&age<1||s.won){
-    c.save();c.fillStyle=['#ff9187','#ffe285','#93f2c3'][j];c.font='64px Georgia';
-    c.fillText('♪',p.x+48,p.y+19-58*(s.won?.5+.5*sin(2*t+j):age));c.restore()
-   }
-  }
- }
- if(s.ready||s.won&&chapter!==5){
+ festivalSky(c,t);
+ if(s.ready||s.won){
   c.save();c.fillStyle='#ffe594';c.shadowBlur=6;c.shadowColor='#ffc764';
   for(let j=0;j<20;j++){
    const a=TAU*j/20+t*.32,r=145+26*sin(j*1.78+t*2);
-   sparkle(c,566+sin(a)*r,569+cos(a)*r,8+6*sin(t*4+j))
+   sparkle(c,(chapter===1?682:566)+sin(a)*r,(chapter===1?710:chapter===2?651:569)+cos(a)*r,8+6*sin(t*4+j))
   }
   c.restore()
  }
- if(chapter!==5)return;
+ if(chapter!==2)return;
  s.flares=s.flares.filter(f=>t-f.start<2.27);
  for(const f of s.flares){
   const a=t-f.start;if(a<0)continue;
