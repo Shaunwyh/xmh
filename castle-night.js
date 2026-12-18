@@ -4,7 +4,7 @@ const game=document.createElement('section');
 const icon=path=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+path+'"/></svg>';
 const crown=icon('M3 6l4.5 4L12 3l4.5 7L21 6l-2 12H5zM6 21h12');
 const chapters=[
- ['猫咪不肯回家','带小橘过桥'],['小橘捉迷藏','找出小耳朵'],['星星许愿瓶','接住三颗星'],['公主的蛋糕店','搭一座甜点塔'],['钟楼小乐队','跟着亮光敲'],['城堡烟花夜','点亮夜空']
+ ['猫咪不肯回家','带小橘过桥'],['小橘捉迷藏','猜猜藏在哪'],['星星许愿瓶','写一封心愿信'],['公主的蛋糕店','搭一座甜点塔'],['钟楼小乐队','记住小橘的旋律'],['城堡烟花夜','点亮夜空']
 ];
 const covers=chapters.map((_,i)=>'assets/night/chapter-'+(i+1)+'.webp?v=6');
 const slots=document.getElementById('castle-adventure');
@@ -22,18 +22,18 @@ function remember(){
 const count=i=>String(i).padStart(2,'0');
 const picker=document.createElement('dialog');
 picker.id='night-picker';picker.setAttribute('aria-labelledby','chapter-heading');
-picker.innerHTML='<header><div><strong id="chapter-heading">选择章节</strong><span></span></div><button type="button" aria-label="关闭章节选择">'+icon('M6 6l12 12M18 6L6 18')+'</button></header><div class="night-grid"></div>';
+picker.innerHTML='<header><div><strong id="chapter-heading">挑个故事</strong><span></span></div><button type="button" aria-label="关闭故事选择">'+icon('M6 6l12 12M18 6L6 18')+'</button></header><div class="night-grid"></div>';
 const grid=picker.querySelector('.night-grid');
 const closePicker=picker.querySelector('header button');
 document.body.append(picker);
 function makePicker(){
  grid.innerHTML=chapters.map(([title,desc],i)=>
-  '<button type="button" data-chapter="'+i+'"><img alt="" src="'+covers[i]+'"><span><b>'+count(i+1)+'</b>'+title+'</span><small>'+desc+'</small><em></em></button>'
+  '<button type="button" data-chapter="'+i+'"><img alt="" src="'+covers[i]+'"><span>'+title+'</span><small>'+desc+'</small><em></em></button>'
  ).join('')
 }
 function openPicker(){
  if(!grid.children.length)makePicker();
- picker.querySelector('header span').textContent='已完成 '+finished.size+' / '+chapters.length+' 章';
+ picker.querySelector('header span').textContent='已玩完 '+finished.size+' / '+chapters.length+' 个';
  [...grid.children].forEach((el,i)=>{
    el.setAttribute('aria-current',String(chapter===i));
    el.classList.toggle('complete',finished.has(i));
@@ -62,8 +62,8 @@ game.className='night-game';
 
 game.innerHTML=`<div class="night-inner"><div class="night-art">
 <canvas class="night-sky" aria-hidden="true"></canvas><canvas class="night-stage" tabindex="0" role="button" aria-describedby="night-task" aria-label="晚安冒险，回车或空格完成当前互动"></canvas><canvas class="night-overlay" aria-hidden="true"></canvas>
-<header class="night-top"><span class="night-label">${crown} 晚安冒险 <b class="night-page"></b></span><button type="button" class="night-choose" aria-haspopup="dialog" aria-controls="night-picker"><span>${icon('M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z')}切换章节${icon('M6 9l6 6 6-6')}</span></button></header>
-<nav class="night-nav" aria-label="冒险章节"><button class="night-prev" aria-label="上一章" type="button">${icon('M15 5l-7 7 7 7')}</button><h2 class="night-title"></h2><button type="button" class="night-next" aria-label="下一章">${icon('M9 5l7 7-7 7')}</button></nav></div>
+<header class="night-top"><span class="night-label">${crown} 晚安冒险 <b class="night-page"></b></span><button type="button" class="night-choose" aria-haspopup="dialog" aria-controls="night-picker"><span>${icon('M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z')}换个故事${icon('M6 9l6 6 6-6')}</span></button></header>
+<nav class="night-nav" aria-label="晚安故事"><button class="night-prev" aria-label="上一个故事" type="button">${icon('M15 5l-7 7 7 7')}</button><h2 class="night-title"></h2><button type="button" class="night-next" aria-label="下一个故事">${icon('M9 5l7 7-7 7')}</button></nav></div>
 <footer class="night-bottom">
 <div id="night-task" class="night-instruction" aria-live="polite" aria-atomic="true"><span></span><small></small></div>
 <div class="night-row">
@@ -860,18 +860,19 @@ function mixKeys(){
  return [first,next,3-first-next]
 }
 function switchChapter(to){
+ forgetNote();clue.hidden=true;
  chapter=(to+chapters.length)%chapters.length;
  state={score:0,won:false,last:-12,wrong:-9,hit:-1,wrongAt:-1,reveal:false,
   opened:new Set(),order:mixKeys(),starts:[],picks:[],flares:[],start:clock};
- navButton.setAttribute('aria-label','切换章节，当前第 '+(chapter+1)+' 章，共 '+chapters.length+' 章');
- $('page').textContent=count(chapter+1)+' / '+count(chapters.length);
+ navButton.setAttribute('aria-label','换个故事，当前是'+chapters[chapter][0]);
+ $('page').textContent='';
  $('title').textContent=chapters[chapter][0];
- game.dataset.chapter=chapter+1;game.setAttribute('aria-label','晚安冒险，第'+(chapter+1)+'章，'+chapters[chapter][0]);
+ game.dataset.chapter=chapter+1;game.setAttribute('aria-label','晚安冒险，'+chapters[chapter][0]);
  game.classList.remove('won');game.style.setProperty('--cover','url("'+covers[chapter]+'")');
- $('steps').setAttribute('aria-label','本章进度');
+ $('steps').setAttribute('aria-label','游戏进度');
  shell.querySelectorAll('.night-extra').forEach(el=>el.remove());
  restart();dressScene();
- if(chapter){step=2;folded=1;describe()}
+ if(chapter){step=2;folded=1;state.roundStart=clock;describe()}
  remember();draw()
 }
 $('prev').onclick=()=>switchChapter(chapter-1);
@@ -893,10 +894,11 @@ function setButtons(msg,titles,score,style=''){
  titles.forEach((str,i)=>{
   const el=document.createElement('button');
   el.type='button';el.className='night-extra';el.textContent=str;
-  if(style==='notes'&&i===state.order[score])el.classList.add('cue');
-  if(style==='gifts'&&state.opened.has(i)){el.classList.add('tried');el.textContent='小花'}
+  if(style==='notes'&&state.hint===i)el.classList.add('cue');
+  if(style==='gifts'&&state.opened.has(i)){el.classList.add('tried');el.textContent='小花';el.disabled=true}
   el.onclick=()=>{
-   if(state.won)switchChapter(i===0?chapter:chapter+1);
+   if(state.won){if(i===0)switchChapter(chapter);else openPicker()}
+   else if(state.ready){if(i)writeWish();else quietWish()}
    else playChapter(i)
   };
   shell.append(el)
@@ -906,17 +908,20 @@ function setButtons(msg,titles,score,style=''){
  game.dataset.step=state.won?5:score;game.dataset.motion='idle'
 }
 function finish(text){
- state.won=true;state.score=3;finished.add(chapter);remember();
+ state.won=true;state.score=3;finished.add(chapter);remember();clue.hidden=true;
  game.classList.add('won');
- setButtons(text,['再玩一次',chapter===chapters.length-1?'回到第一章':'下一章  →'],3,'finish')
+ setButtons(text,['再玩一次','换个故事'],3,'finish')
 }
 function describe(msg){
  const s=state,n=s.score;
  switch(chapter){
- case 1:setButtons(game.classList.contains('night-still')?'找到小橘留下的金色爪印。':msg||['哪只盒子冒出了小猫耳朵？','小橘换地方啦，再找找。','最后一次，耳朵在哪儿？'][n],triplets,n,'gifts');break;
+ case 1:clue.hidden=n===0;clue.textContent='再看线索';setButtons(msg||['哪只盒子冒出了小猫耳朵？','小橘刚才躲进了哪一盒？','盒子换位啦，小橘在哪儿？'][n],triplets,n,'gifts');break;
  case 2:setButtons(msg||['接住星星，装进许愿瓶。','再接一颗，瓶子会发光。','还差一颗，就能许愿啦。'][n],['接住星星'],n,'catch');break;
  case 3:setButtons(['先选一块蛋糕胚。','小橘想尝哪种奶油？','最后，放上喜欢的水果。'][n],flavours[n],n,'bake');break;
- case 4:setButtons(msg||'跟着亮光，敲一下「'+tones[s.order[n]]+'」。',tones,n,'notes');break;
+ case 4:
+  if(!s.taught)setButtons('听小橘敲三下，再照着敲。',['听小橘示范'],0,'catch');
+  else{clue.hidden=false;clue.textContent='再听一次';setButtons(msg||['轮到你了，第一声是什么？','接下来是哪一声？','最后一下，敲哪只钟？'][n],tones,n,'notes')}
+  break;
  case 5:setButtons(msg||['挑一朵烟花，送给公主。','点点夜空，烟花就在那里开。','最后一朵，送给小橘。'][n],['爱心','星星','猫爪'],n,'fireworks');break
  }
 }
@@ -939,6 +944,9 @@ function chime(i){
 }
 function playChapter(i,point){
  const s=state,n=s.score;
+ if(s.ready){writeWish();return}
+ if(s.demo){sprinkle(point);return}
+ if(chapter===4&&!s.taught){showClue();return}
  if(s.won&&chapter!==5){switchChapter(chapter);return}
  if(s.reveal&&chapter!==5){sprinkle(point||target.cat);return}
  const correct=s.order[n];
@@ -958,8 +966,9 @@ function playChapter(i,point){
   if(chapter===4)chime(i);
   if(i!==correct){
    s.wrong=clock;s.wrongAt=i;
-   if(chapter===1){s.opened.add(i);describe('是一朵小花！看看哪双耳朵在动。')}
-   else describe('试试发光的「'+tones[correct]+'」。');
+   if(chapter===1){
+    s.opened.add(i);describe(s.opened.size>1?'只剩一个盒子啦！':correct<i?'喵声从左边传来。':'听，右边有动静！')
+   }else{s.hint=correct;describe('这一下是「'+tones[correct]+'」，再试试。')}
    return
   }
  }
@@ -969,10 +978,10 @@ function playChapter(i,point){
   launch(i,px,py,0);
   if(s.won||s.reveal)return
  }
- s.last=clock;s.hit=i;s.starts.push(clock);s.picks.push(i);s.score++;
+ s.last=clock;s.hit=i;s.hint=-1;s.starts.push(clock);s.picks.push(i);s.score++;
  if(chapter===3&&s.score===3)echo=clock+.3;
  if(chapter===1||s.score===3){
-  s.reveal=true;
+  s.reveal=true;clue.hidden=true;
   $('instruction span').textContent=['','喵！被你找到啦！','许个愿，数到三。','蜡烛亮啦，许个愿吧。','小橘也跟着唱起来了。','抬头看，满天都是烟花！'][chapter];
   $('steps').setAttribute('aria-valuenow',s.score);
   $('steps').querySelectorAll('svg').forEach((el,k)=>el.classList.toggle('lit',k<s.score));
@@ -982,11 +991,159 @@ function playChapter(i,point){
 }
 function advanceChapter(){
  const s=state;
+ if(s.demo){tickClue();return}
  if(!s.reveal||clock-s.last<[0,1.34,1.48,1.32,.95,2.44][chapter])return;
  s.reveal=false;
- if(chapter===1&&s.score<3){s.opened.clear();s.wrongAt=-1;describe();return}
+ if(chapter===1&&s.score<3){s.opened.clear();s.wrongAt=-1;showClue();return}
+ if(chapter===2){
+  s.ready=true;setButtons('三颗星到齐，许个愿吧。',['默默许愿','写下心愿'],3,'finish');return
+ }
  const cakeName=chapter===3?s.picks.map((v,k)=>flavours[k][v]).reverse().join(''):'';
- finish(['','三次都找到啦，小橘认输！','星星替你保管好心愿了。',cakeName+'蛋糕，开吃！','叮咚！城堡的灯全亮啦。','晚安，迷湖公主和小橘。'][chapter])
+ finish(['','三次都找到啦，小橘认输！','',cakeName+'蛋糕做好啦！','叮咚！城堡的灯全亮啦。','晚安，迷湖公主和小橘。'][chapter])
+ if(chapter===3){clue.hidden=false;clue.textContent='许个愿'}
+}
+
+// Drafts never go into browser storage. Only the confirmation button can post.
+const wishURL='https://castle-wish-post-xmh.shaunwyh.chatgpt.site/wish';
+const letter=document.createElement('dialog');
+letter.id='night-letter';
+letter.setAttribute('aria-labelledby','wish-title');
+letter.innerHTML='<form autocomplete="off"><header><span>✦　星星许愿瓶　✦</span><button type="button" class="wish-close" aria-label="关闭心愿笺">'+icon('M6 6l12 12M18 6L6 18')+'</button></header>'+
+ '<h3 id="wish-title">你希望什么成真？</h3>'+
+ '<div class="wish-write"><label for="wish-note">写给城堡主人</label><textarea id="wish-note" maxlength="160" rows="4" autocomplete="off" spellcheck="false" placeholder="我希望，下次见面的时候……"></textarea><output>0 / 160</output></div>'+
+ '<p class="wish-preview" hidden></p><p class="wish-privacy">确认寄出后，只有城堡主人能在私人信箱里读到。游戏不会公开你的愿望。</p>'+
+ '<p class="wish-status" role="status"></p><div class="wish-actions"><button type="button" class="wish-back">默默许愿</button><button type="submit" class="wish-confirm">看看心愿笺</button></div></form>';
+document.body.append(letter);
+const note=letter.querySelector('textarea'),receipt=letter.querySelector('.wish-preview'),closeNote=letter.querySelector('.wish-close');
+const warn=letter.querySelector('.wish-status'),backNote=letter.querySelector('.wish-back'),sendNote=letter.querySelector('.wish-confirm');
+let reviewing=false,pending=false,draftKey='',previousDraft='';
+function letterView(next){
+ reviewing=next;warn.textContent='';
+ letter.querySelector('.wish-write').hidden=next;
+ receipt.hidden=!next;receipt.textContent=next?note.value.trim():'';
+ letter.querySelector('h3').textContent=next?'把心愿寄给城堡主人？':'你希望什么成真？';
+ backNote.textContent=next?'再改一下':'默默许愿';
+ sendNote.textContent=next?'确认寄出':'看看心愿笺';
+ letter.querySelector('output').textContent=note.value.length+' / 160'
+}
+function forgetNote(){draftKey=previousDraft=note.value=receipt.textContent='';letterView(false)}
+function fitLetter(){
+ if(!letter.open)return;
+ const v=window.visualViewport,hh=v?.height||innerHeight;
+ letter.style.setProperty('--avail',hh+'px');
+ letter.style.setProperty('--top',((v?.offsetTop||0)+hh*.5)+'px')
+}
+function writeWish(){
+ letter.querySelector('header span').textContent=chapter===3?'✦　蛋糕上的心愿　✦':'✦　星星许愿瓶　✦';
+ letterView(false);letter.showModal();fitLetter();
+ document.documentElement.classList.add('night-selecting');
+ letter.querySelector('form').scrollTop=0;
+ note.focus({preventScroll:true})
+}
+function quietWish(){
+ if(pending)return;
+ if(letter.open)letter.close();
+ forgetNote();state.ready=false;twinkle=clock;finish('这颗星只属于你，心愿没有寄出。')
+}
+window.visualViewport?.addEventListener('resize',fitLetter);
+window.visualViewport?.addEventListener('scroll',fitLetter);
+letter.addEventListener('cancel',e=>{if(pending)e.preventDefault()});
+letter.addEventListener('close',()=>{
+ document.documentElement.classList.remove('night-selecting');
+ if(state.ready)shell.querySelector('.night-extra:last-child')?.focus({preventScroll:true})
+});
+note.addEventListener('input',()=>{
+ letter.querySelector('output').textContent=note.value.length+' / 160';
+ warn.textContent=''
+});
+closeNote.onclick=()=>{if(!pending)letter.close()};
+backNote.onclick=()=>{if(reviewing){letterView(false);note.focus()}else quietWish()};
+letter.querySelector('form').onsubmit=async event=>{
+ event.preventDefault();
+ if(pending)return;
+ const message=note.value.trim();
+ if(!message){warn.textContent='先写下一句心愿吧。';note.focus();return}
+ if(!reviewing){
+  note.blur();letterView(true);letter.querySelector('form').scrollTop=0;return
+ }
+ if(!['https://xmh.formihu.cn','https://shaunwyh.github.io'].includes(location.origin)){
+  warn.textContent='这是离线试玩，无法投递。请在城堡原网址打开许愿瓶。';return
+ }
+ if(!draftKey||previousDraft!==message){
+  draftKey=crypto.randomUUID?crypto.randomUUID():Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('').replace(/(.{8})(.{4})(.{4})(.{4})(.{12})/,'$1-$2-$3-$4-$5');
+  previousDraft=message
+ }
+ pending=sendNote.disabled=backNote.disabled=closeNote.disabled=true;
+ warn.textContent='';sendNote.textContent='正在寄出…';
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),14000);
+ let sent=false;
+ try{
+  const r=await fetch(wishURL,{method:'POST',credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer',signal:controller.signal,redirect:'error',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:draftKey,confirm:true,note:message})});
+  const a=await r.json();sent=r.status===201&&a.ok===true&&a.id===draftKey
+ }catch{}finally{
+  clearTimeout(timer);pending=sendNote.disabled=backNote.disabled=closeNote.disabled=false
+ }
+ if(sent){
+  letter.close();forgetNote();state.ready=false;twinkle=echo=pulse=clock;sprinkle({x:500,y:512});
+  finish('心愿已寄到城堡主人的信箱。')
+ }else{
+  warn.textContent='还没收到投递回执，心愿仍在这里。请稍后重试。';sendNote.textContent='重新投递'
+ }
+};
+
+const clue=document.createElement('button');
+clue.type='button';clue.className='night-clue';clue.hidden=true;
+$('bottom').appendChild(clue);
+clue.onclick=()=>{if(chapter===3&&state.won)writeWish();else showClue()};
+function showClue(){
+ const s=state;
+ if(s.demo||s.won||s.reveal)return;
+ clue.hidden=true;s.demo=true;s.hint=-1;s.roundStart=clock;
+ if(chapter===1){
+  s.opened.clear();s.wrongAt=-1;
+  const shuffle=s.score===2&&!slow.matches&&!game.classList.contains('night-still');
+  s.swap=shuffle?(s.order[s.score]+1+(s.order[0]%2))%3:null;
+  setButtons(shuffle?'盯住小橘，盒子要换位啦。':'记住小橘藏在哪里。',['看好小橘'],s.score,'catch')
+ }else{
+  s.taught=true;s.playIndex=-1;
+  setButtons('看亮光，也可以听钟声。',tones,s.score,'notes');
+  ringDemo(0)
+ }
+ game.dataset.motion='clue'
+}
+function ringDemo(k){
+ const s=state;
+ s.playIndex=k;
+ const i=k<3?s.order[k]:-1;
+ s.hint=i;s.hit=i;s.last=clock;
+ shell.querySelectorAll('.night-extra').forEach((el,j)=>el.classList.toggle('cue',i===j));
+ if(i>=0){chime(i);wiggle=earTwitch=clock;sprinkle({x:500+180*(i-1),y:495})}
+}
+function tickClue(){
+ const s=state,elapsed=clock-s.roundStart;
+ if(chapter===4){
+  const k=Math.floor(elapsed/.86);
+  if(k<3&&s.playIndex!==k)ringDemo(k);
+  if(k<3)return;
+  s.hint=-1;s.hit=-1;s.last=-20
+ }else if(elapsed<(s.swap==null?2.05:3.10))return;
+ s.demo=false;describe()
+}
+function giftPose(t,which){
+ const s=state,a=t-s.roundStart;
+ const showing=s.demo&&a<1.66,shifting=s.demo&&s.swap!=null;
+ const p=shifting?1-smooth((a-1.81)/1.13):0;
+ for(const [i,{g}] of giftBoxes.entries()){
+  const d=!shifting?0:i===which?s.swap-i:i===s.swap?which-i:0;
+  const loc=i+d*p;
+  g.position.set((loc-1)*3.01,.30,2.02-.34*abs(loc-1)+(i===which?.8:-.8)*sin(pi*p))
+ }
+ const still=game.classList.contains('night-still');
+ if(still)return;
+ if(!s.won&&!s.reveal&&s.score>0){
+  cat.visible=showing;
+  if(showing)cat.position.y=.48+.60*sin(pi*clamp(a/1.66))
+ }
 }
 
 function label(text,action,stars){
@@ -1121,6 +1278,9 @@ function playPose(t,sec){
   cat.scale.setScalar(1.19);
   cat.position.set(g.position.x+.07+.105*sin(sec*3),.433+.108*sin(sec*4)+1.43*up+.19*jumping,g.position.z-.88);
   cat.rotation.y=.025;face.rotation.x=-.24;catShadow.visible=false
+  giftPose(t,which);
+  cat.position.x=g.position.x+.07+.105*sin(sec*3);
+  cat.position.z=g.position.z-.88;
  }else{
   const cx=ringing?3.87:show?1.03:3.03;
   cat.position.set(cx,.323+.33*jumping,1.86);cat.scale.setScalar(ringing?1.06:1.35);
@@ -1144,7 +1304,7 @@ function playPose(t,sec){
   })
  }
  if(ringing)bells.forEach(({g,halo},i)=>{
-  const cue=i===s.order[n],a=i===s.hit?age:i===s.wrongAt?wrong:10;
+  const cue=i===s.hint,a=i===s.hit?age:i===s.wrongAt?wrong:10;
   g.rotation.z=.31*sin(12*a)*Math.exp(-2.9*a)+(cue?.065:.013)*sin(sec*3);
   halo.material.opacity=s.won?.78:cue?.75+.22*sin(sec*4):.08
  });
@@ -1181,7 +1341,7 @@ function launch(shape,x,y,lag){
 }
 function celebration(c,t){
  const s=state,age=t-s.last;
- if(chapter===1&&game.classList.contains('night-still')){
+ if(chapter===1&&game.classList.contains('night-still')&&(!s.score||s.demo||s.reveal||s.won)){
   const k=s.order[s.score-(s.reveal||s.won?1:0)];
   c.save();c.translate(500+251*(k-1),534+7*sin(3*t));c.fillStyle='#ffe492';
   c.shadowColor='#6c391d';c.shadowBlur=5;
@@ -1191,7 +1351,7 @@ function celebration(c,t){
   c.restore()
  }
  if(chapter===4){
-  const a=s.order[s.score];
+  const a=s.hint;
   for(let j=0;j<3;j++){
    const p=at(bells[j].g);
    if(a===j){
