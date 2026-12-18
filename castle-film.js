@@ -1,4 +1,4 @@
-const chapters = [
+const petals = [
   {
     "name": "雨天初见",
     "t": 0.0,
@@ -81,7 +81,126 @@ const chapters = [
   }
 ];
 
-// Scoped to story 41. The existing audio element owns time, play mode and history.
+const moonlit = [
+  {
+    "name": "借一下你的工具",
+    "t": 0,
+    "end": 102.78
+  },
+  {
+    "name": "一碗麻辣烫",
+    "t": 102.78,
+    "end": 197.02
+  },
+  {
+    "name": "她来我的学校了",
+    "t": 197.02,
+    "end": 285
+  },
+  {
+    "name": "那我们一起去吧",
+    "t": 285,
+    "end": 337.88
+  },
+  {
+    "name": "两张机票",
+    "t": 337.88,
+    "end": 386.76
+  },
+  {
+    "name": "校外有没有",
+    "t": 386.76,
+    "end": 471.28
+  },
+  {
+    "name": "回家的火车",
+    "t": 471.28,
+    "end": 537.54
+  },
+  {
+    "name": "暑假的约定",
+    "t": 537.54,
+    "end": 570.38
+  },
+  {
+    "name": "万家灯火下的我愿意",
+    "t": 570.38,
+    "end": 605.12
+  },
+  {
+    "name": "毕业以后的选择",
+    "t": 605.12,
+    "end": 651.7
+  },
+  {
+    "name": "第一次见家长",
+    "t": 651.7,
+    "end": 693.08
+  },
+  {
+    "name": "北方的雪，南方的她",
+    "t": 693.08,
+    "end": 730.78
+  },
+  {
+    "name": "我想配得上她",
+    "t": 730.78,
+    "end": 799.72
+  },
+  {
+    "name": "狗尾巴草",
+    "t": 799.72,
+    "end": 859.62
+  },
+  {
+    "name": "两个家，一座城",
+    "t": 859.62,
+    "end": 908
+  },
+  {
+    "name": "你们把生活过好",
+    "t": 908,
+    "end": 957
+  },
+  {
+    "name": "队长的秘密",
+    "t": 957,
+    "end": 1009.95
+  },
+  {
+    "name": "她一直在我身边",
+    "t": 1009.95,
+    "end": 1079.8
+  },
+  {
+    "name": "转机",
+    "t": 1079.8,
+    "end": 1129.18
+  },
+  {
+    "name": "七年",
+    "t": 1129.18,
+    "end": 1152.14
+  },
+  {
+    "name": "这次不用还了",
+    "t": 1152.14,
+    "end": 1182.54
+  },
+  {
+    "name": "晚安，迷糊宝宝",
+    "t": 1182.54,
+    "end": 1224.411
+  }
+];
+
+const films = new Map([
+  ['susu-petal-earrings', {base:'assets/susu-film/', chapters:petals, fps:20}],
+  ['moonlit-princess', {base:'assets/moonlit-film/', chapters:moonlit, fps:24}]
+]);
+export const hasFilm = id => films.has(id);
+
+// One video element follows the existing audio clock, including after a queue change.
 export function mountFilm({player,audio,reader,position,duration,seekTo,play,togglePlay,refreshReader,setReading,notify}) {
   const get = id=>document.getElementById(id);
   const visual=player.querySelector('.player-visual'), head=player.querySelector('.head-title');
@@ -110,13 +229,13 @@ export function mountFilm({player,audio,reader,position,duration,seekTo,play,tog
     </section>`);
   modes.querySelector('[data-reading="immersive"]').insertAdjacentHTML('afterend','<button type="button" class="film-only" id="film-tab">章节</button>');
   reader.insertAdjacentHTML('afterend','<nav class="film-only" id="film-parts" aria-label="章节目录"></nav>');
-  controls.insertAdjacentHTML('beforeend','<span class="film-only" id="film-count">'+chapters.length+' 章</span>');
+  controls.insertAdjacentHTML('beforeend','<span class="film-only" id="film-count"></span>');
   rail.insertAdjacentHTML('afterend','<div class="film-only" id="film-ticks"></div><div class="film-only" id="film-tip" hidden><canvas width="180" height="102"></canvas><span></span></div>');
   const screen=get('film-screen'), video=get('film-movie'), preview=get('film-proxy'), cover=get('film-cover');
   const stamp=get('film-stamp'),tab=get('film-tab'),list=get('film-parts'),tip=get('film-tip'),start=get('film-start');
   const poster=tip.querySelector('canvas'),label=tip.querySelector('span');
-  const rows=[], maps=new Map(), overview=new Image(), total=chapters[chapters.length-1].end;
-  const base='assets/susu-film/';
+  const rows=[], maps=new Map();
+  let overview, total, base, chapters, fps, overviewRows;
   const content=player.querySelector('.player-content');
   const viewport=window.visualViewport;
   const sheets=['speed-sheet','volume-sheet','mode-sheet'].map(get);
@@ -187,7 +306,7 @@ export function mountFilm({player,audio,reader,position,duration,seekTo,play,tog
     const tile=img===overview?Math.round(second/5):second%120;
     const key=(img===overview?'overview':'frame')+second;
     if(c.dataset.frame!==key){
-      const w=img.naturalWidth/12,h=img.naturalHeight/(img===overview?17:10);
+      const w=img.naturalWidth/12,h=img.naturalHeight/(img===overview?overviewRows:10);
       c.getContext('2d',{alpha:false}).drawImage(img,tile%12*w,Math.floor(tile/12)*h,w,h,0,0,c.width,c.height);
       c.dataset.frame=key;
     }
@@ -217,16 +336,40 @@ export function mountFilm({player,audio,reader,position,duration,seekTo,play,tog
     if(active)layout();
     if(on)reveal(true); else if(active)requestAnimationFrame(()=>refreshReader(position(),true));
   }
-  chapters.forEach(({name,t},i)=>{
-    const b=document.createElement('button');
-    b.type='button';
-    b.innerHTML='<span class="part-picture"><img alt=""><span>'+pad(i+1)+'</span></span><strong></strong><time>'+clock(t)+'</time>';
-    b.querySelector('strong').textContent=name;
-    b.setAttribute('aria-label','第'+(i+1)+'章 '+name+' '+clock(t));
-    b.addEventListener('click',()=>{if(!dragging){seekTo(t);play()}});
-    list.append(b);rows.push(b);
-    if(i){const tick=document.createElement('i');tick.style.left=t/total*100+'%';get('film-ticks').append(tick)}
-  });
+  function useFilm(next){
+    clearTimeout(settle);
+    video.pause();
+    video.removeAttribute('src');
+    video.removeAttribute('poster');
+    video.load();
+    broken=false;player.classList.remove('film-failed');
+    tip.hidden=preview.hidden=stamp.hidden=cover.hidden=start.hidden=true;
+    delete preview.dataset.frame;
+    delete poster.dataset.frame;
+    maps.clear();
+    rows.length=0;
+    list.replaceChildren();
+    get('film-ticks').replaceChildren();
+    overview=null;
+    base=null;
+    chapters=[];
+    if(!next)return;
+    ({base,chapters,fps}=next);
+    total=chapters[chapters.length-1].end;
+    overview=new Image();
+    overviewRows=Math.ceil((Math.round(Math.floor(total)/5)+1)/12);
+    get('film-count').textContent=chapters.length+' 章';
+    chapters.forEach(({name,t},i)=>{
+      const b=document.createElement('button');
+      b.type='button';
+      b.innerHTML='<span class="part-picture"><img alt=""><span>'+pad(i+1)+'</span></span><strong></strong><time>'+clock(t)+'</time>';
+      b.querySelector('strong').textContent=name;
+      b.setAttribute('aria-label','第'+(i+1)+'章 '+name+' '+clock(t));
+      b.addEventListener('click',()=>{if(!dragging){seekTo(t);play()}});
+      list.append(b);rows.push(b);
+      if(i){const tick=document.createElement('i');tick.style.left=t/total*100+'%';get('film-ticks').append(tick)}
+    });
+  }
   tab.addEventListener('click',()=>showList(true));
   get('film-jump').addEventListener('click',()=>showList(true));
   modes.querySelectorAll('[data-reading]').forEach(b=>b.addEventListener('click',()=>showList(false)));
@@ -253,10 +396,12 @@ export function mountFilm({player,audio,reader,position,duration,seekTo,play,tog
   }
   function setTrack(track){
     if(dragging)endDrag(null,true,false);
-    active=track.id==='susu-petal-earrings';index=-1;
+    const next=films.get(track.id);
+    active=Boolean(next);index=-1;
+    if((next?.base??null)!==base || broken)useFilm(next);
     rows.forEach(b=>b.removeAttribute('aria-current'));
     player.classList.toggle('has-film',active);defaultView();
-    head.textContent=active?track.title:title;rail.step=active?'.05':'.1';
+    head.textContent=active?track.title:title;rail.step=active?String(1/fps):'.1';
     if(active){audio.preload='metadata';display(position());resize()}
     else {audio.preload='none';video.pause()}
     requestAnimationFrame(sync);
@@ -313,6 +458,7 @@ export function mountFilm({player,audio,reader,position,duration,seekTo,play,tog
   });
   video.addEventListener('canplay',()=>{if(!dragging)sync()});
   video.addEventListener('error',()=>{
+    if(!active||!video.error||!video.hasAttribute('src'))return;
     broken=true;player.classList.add('film-failed');
     if(active)notify('未找到动画，仍可听原声和点选章节。');
   });
@@ -354,7 +500,7 @@ export function mountFilm({player,audio,reader,position,duration,seekTo,play,tog
       audio.pause();video.pause();player.classList.add('film-scrub');
     }
     const raw=d.kind==='bar'?progressAt(e,d.r):d.from+dx/d.r.width*18;
-    d.target=clamp(Math.round(raw*20)/20);
+    d.target=clamp(Math.round(raw*fps)/fps);
     if(!changeFrame)changeFrame=requestAnimationFrame(paint);
   }
   function beginDrag(e,kind){
@@ -402,7 +548,7 @@ export function mountFilm({player,audio,reader,position,duration,seekTo,play,tog
     if(e.key==='Enter'||e.key===' ')togglePlay();
     else if(['ArrowLeft','ArrowRight'].includes(e.key)){
       const dir=e.key==='ArrowLeft'?-1:1;
-      seekTo(audio.paused?(Math.round(position()*20)+dir)/20:position()+dir*5);
+      seekTo(audio.paused?(Math.round(position()*fps)+dir)/fps:position()+dir*5);
     } else return;
     e.preventDefault();e.stopPropagation();
   });

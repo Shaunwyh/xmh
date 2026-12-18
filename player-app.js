@@ -1,5 +1,5 @@
 import {showDialog} from './castle-dialogs.js?v=castle-38-player-footer';
-import {mountFilm} from './castle-film.js?v=castle-40-film';
+import {hasFilm, mountFilm} from './castle-film.js?v=castle-42-films';
 import {isRecentUpload, formatLibraryTimestamp, RECENT_UPLOAD_MS} from './castle-time.js?v=castle-19';
 
 (() => {
@@ -108,7 +108,7 @@ import {isRecentUpload, formatLibraryTimestamp, RECENT_UPLOAD_MS} from './castle
   function updateFollow() {$('reader-follow').textContent=following?'跟随播放':'回到当前';$('reader-follow').setAttribute('aria-pressed',String(following));}
   function setReading(next) {reading=next;following=next==='immersive';player.dataset.reading=next;document.querySelectorAll('button[data-reading]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.reading===next)));updateFollow();requestAnimationFrame(()=>refreshReader(playbackPosition(),true));persist();}
   function updateCurrent() {
-    if (!film && current.id==='susu-petal-earrings') {
+    if (!film && hasFilm(current.id)) {
       film=mountFilm({player,audio,reader,position:playbackPosition,duration,seekTo,play,togglePlay,refreshReader,setReading,notify});
     }
     film?.setTrack(current);
