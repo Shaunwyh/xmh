@@ -98,11 +98,11 @@
 .night-game.cinematic .night-title{opacity:0}
 .night-still .night-stage{background:var(--cover) center/cover no-repeat}
 .night-game .night-row .night-extra{flex:1;font:600 clamp(14px,4.2cqw,20px) system-ui,'PingFang SC',sans-serif}
-.night-row .night-extra:nth-of-type(5){background:linear-gradient(#ffdfd1,#ffb09f);border-color:#ffe3cc;color:#77323c;box-shadow:0 3px 0 #ba645a}
-.night-row .night-extra:nth-of-type(6){background:linear-gradient(#c5f2e4,#85d5c2);border-color:#d2fff0;color:#124f50;box-shadow:0 3px 0 #418284}
-.night-row:is([data-variant="gifts"],[data-variant="notes"]) .night-extra:nth-of-type(4){background:linear-gradient(#ffdfd1,#ffab98);border-color:#ffe3cc;color:#77323c;box-shadow:0 3px 0 #ba645a}
-.night-row:is([data-variant="gifts"],[data-variant="notes"],[data-variant="finish"]) .night-extra:nth-of-type(5){background:linear-gradient(#fff0c7,#f8ca84);border-color:#fff2cc;color:#5e321f;box-shadow:0 3px 0 #ae6535}
-.night-row[data-variant="finish"] .night-extra:first-of-type,.night-row[data-variant="finish"] .night-extra:nth-of-type(4){background:#efdfc112;border-color:#ffdf9f80;color:#ffe3ab;box-shadow:none}
+.night-row .night-extra:nth-of-type(2){background:linear-gradient(#ffdfd1,#ffb09f);border-color:#ffe3cc;color:#77323c;box-shadow:0 3px 0 #ba645a}
+.night-row .night-extra:nth-of-type(3){background:linear-gradient(#c5f2e4,#85d5c2);border-color:#d2fff0;color:#124f50;box-shadow:0 3px 0 #418284}
+.night-row:is([data-variant="gifts"],[data-variant="notes"]) .night-extra:nth-of-type(1){background:linear-gradient(#ffdfd1,#ffab98);border-color:#ffe3cc;color:#77323c;box-shadow:0 3px 0 #ba645a}
+.night-row:is([data-variant="gifts"],[data-variant="notes"],[data-variant="finish"]) .night-extra:nth-of-type(2){background:linear-gradient(#fff0c7,#f8ca84);border-color:#fff2cc;color:#5e321f;box-shadow:0 3px 0 #ae6535}
+.night-row[data-variant="finish"] .night-extra:first-of-type,.night-row[data-variant="finish"] .night-extra:nth-of-type(1){background:#efdfc112;border-color:#ffdf9f80;color:#ffe3ab;box-shadow:none}
 .night-row[data-variant="finish"] .night-extra:last-child{flex:1.45}
 .night-row[data-variant="catch"] .night-extra{max-width:84%}
 .night-row[data-variant="notes"] .night-extra.cue{outline:2px solid #fff7c3;outline-offset:3px;box-shadow:0 0 20px #ffda83}
@@ -188,3 +188,44 @@
 @media(max-height:680px){.night-game .night-clue{bottom:-2%}}
 @container(max-width:320px){.night-game .night-clue{font-size:12px;right:2%}}
 @media(orientation:landscape) and (max-height:510px){.night-game .night-clue{bottom:-17px}.night-game .night-steps{margin-top:22px}.night-game .night-label{font-size:11px}}
+
+.night-game .night-top{justify-content:space-between;padding-inline:4%;white-space:nowrap}
+.night-game .night-label{font-size:clamp(12px,3.92cqw,18px);gap:4px;letter-spacing:.02em}
+.night-game .night-history{min-height:44px;pointer-events:auto;margin-left:auto;margin-right:2.1%}
+.night-history span,.night-game .night-choose span{display:flex;align-items:center;gap:.32em;padding:.71em .76em;font:600 clamp(12px,3.51cqw,16px)/1.1 system-ui,sans-serif;letter-spacing:.01em;border-radius:24px}
+.night-history span{border:1px solid #ffedc782;background:#351a3b55;color:#ffefc8}
+.night-history svg{width:1.16em;height:1.16em}
+.night-game .night-choose svg:last-child{display:none}
+.night-surprise,#night-picker .night-bonus{display:flex;align-items:center;gap:5px;position:absolute;z-index:4;font:600 clamp(11px,3.46cqw,15px)/1.24 system-ui,sans-serif;color:#773321;letter-spacing:.05em;background:linear-gradient(#fff5cd,#ffcf8e);padding:.36em .87em;border:1px solid #ffefaf;border-radius:23px;box-shadow:0 3px 11px #642b2544;white-space:nowrap;pointer-events:none}
+.night-surprise{left:50%;transform:translateX(-50%);top:25%}
+.night-game .night-surprise[hidden]{display:none}
+.night-surprise svg,#night-picker .night-bonus svg{width:1.24em;height:1.24em;fill:none;stroke:#ac3831;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#night-picker .night-bonus{left:5px;top:6px;font-size:11px;padding:3px 6px;gap:3px}
+#night-picker .night-bonus svg{width:14px;height:14px}
+.night-game .night-steps{height:14px;gap:4px;width:56%;max-width:195px}
+.night-game .night-steps i{height:4px;flex:1;border-radius:6px;background:#ffefc749;transition:background .22s}
+.night-game .night-steps i.done{background:#ffd18b}
+.night-game .night-steps i.current{background:#fff6d5;box-shadow:0 0 6px #ffdd69c9}
+.night-game .night-row[data-variant=prize] .night-extra:nth-child(2){background:#efdfc112;border-color:#ffdf9f80;color:#ffe3ab;box-shadow:none}
+.night-game .night-instruction{font-size:clamp(13px,4.16cqw,20px);letter-spacing:.02em}
+.night-game .night-row[data-variant=stars] [data-star="2"]{background:linear-gradient(#c5f2e4,#85d5c2);border-color:#d2fff0;color:#124f50;box-shadow:0 3px 0 #418284}
+.night-game .night-row[data-variant=stars] [data-star="1"]{background:linear-gradient(#ffdfd1,#ffab98);border-color:#ffe3cc;color:#77323c;box-shadow:0 3px 0 #ba645a}
+.night-game .night-row[data-variant=dress] button:nth-child(2){background:#c4e8fc;color:#1d4871;border-color:#e2f6ff;box-shadow:0 3px #5284a4}
+.night-game .night-row[data-variant=dress] button:nth-child(3){background:#e1cdff;color:#552b65;border-color:#ebdcff;box-shadow:0 3px #9078b4}
+.night-game .night-row[data-variant=dress] button:nth-child(1){background:#ffb1b4;color:#7c242e;border-color:#ffdccd;box-shadow:0 3px #b96256}
+#night-letter .wish-options{display:grid;grid-template-columns:repeat(2,1fr);gap:9px;margin-bottom:16px}
+#night-letter .wish-options button{display:flex;align-items:center;justify-content:center;gap:8px;border:1px solid #e6c693;color:#764937;background:#fff9ec;border-radius:14px;font-size:16px;min-height:61px}
+#night-letter .wish-options button[aria-pressed=true]{color:#fff5db;border-color:#894549;background:#984155;box-shadow:inset 0 0 0 3px #ffffff23}
+#night-letter .wish-options svg{width:26px;height:26px;stroke-linejoin:round}
+#night-letter textarea{height:86px}
+#night-letter .wish-write{margin-bottom:14px}
+#night-letter .wish-list article{margin:8px 0 12px;border:1px solid #ebd4ab;background:#fff9eb;padding:14px 16px 2px;border-radius:14px}
+#night-letter .wish-list article small{color:#8e5432;font-size:13px}
+#night-letter .wish-list p{white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0 14px}
+#night-letter .wish-list article p{margin-bottom:0;user-select:text;-webkit-user-select:text}
+#night-letter .wish-list article button{color:#875c46;font-size:13px;text-decoration:underline;text-underline-offset:3px}
+#night-letter .wish-list .wish-go{display:block;color:#ffeac7;background:#203857;width:100%;margin-top:9px;border-radius:26px}
+#night-letter .wish-list .wish-go:last-child{background:transparent;color:#5d3a2e;border:1px solid #cea879}
+@container(max-width:330px){.night-game .night-label svg{display:none}.night-game .night-label{font-size:12px}.night-surprise{top:28%}.night-history span,.night-game .night-choose span{padding:.61em .62em;font-size:12px}.night-game .night-clue{right:1.5%;font-size:11px}}
+@container(max-width:270px){.night-top span svg{display:none}.night-history span,.night-game .night-choose span{font-size:11px;padding:.52em .5em}.night-game .night-label{font-size:11px}.night-surprise{top:32%}}
+@media(orientation:landscape) and (max-height:510px){.night-surprise{top:31%;font-size:11px}.night-game .night-label svg{display:none}.night-top span svg{display:none}.night-game .night-label{font-size:11px}.night-history span,.night-game .night-choose span{font-size:11px;padding:.55em .5em}}

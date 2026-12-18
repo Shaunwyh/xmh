@@ -4,17 +4,22 @@ const game=document.createElement('section');
 const icon=path=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+path+'"/></svg>';
 const crown=icon('M3 6l4.5 4L12 3l4.5 7L21 6l-2 12H5zM6 21h12');
 const chapters=[
- ['猫咪不肯回家','带小橘过桥'],['小橘捉迷藏','猜猜藏在哪'],['星星许愿瓶','写一封心愿信'],['公主的蛋糕店','搭一座甜点塔'],['钟楼小乐队','记住小橘的旋律'],['城堡烟花夜','点亮夜空']
+ ['月光下的钥匙','过桥点亮城堡'],['王冠的秘密','找回三颗宝石'],['星星许愿瓶','拼一幅双人星图'],['城堡下午茶','给公主烤一块蛋糕'],['唤醒钟楼','跟着钟声合奏'],['城堡烟花舞会','换上舞裙点烟花']
 ];
-const covers=chapters.map((_,i)=>'assets/night/chapter-'+(i+1)+'.webp?v=6');
+const readingOrder=[3,0,1,2,4,5];
+const giftIcon=icon('M3 9h18v4H3zM5 13v8h14v-8M12 9v12M12 9C2 9 5 1 9 4l3 5c10 0 7-8 3-5z');
+const heartIcon=icon('M12 21 3 12C-3 4 7 0 12 7 17 0 27 4 21 12Z');
+const badge=i=>i===3?giftIcon+'藏有礼物':i===2?heartIcon+'约会心愿':'';
+
+const covers=chapters.map((_,i)=>'assets/night/chapter-'+(i+1)+'.webp?v=8');
 const slots=document.getElementById('castle-adventure');
-const chapterKey='castle-night-chapters-v1';
-let chapter=0,finished=new Set();
+const chapterKey='castle-palace-stories-v2';
+let chapter=3,finished=new Set();
 try{
  const saved=JSON.parse(localStorage.getItem(chapterKey)||'{}');
  if(Number.isInteger(saved.last)&&chapters[saved.last])chapter=saved.last;
  if(Array.isArray(saved.done))finished=new Set(saved.done.filter(i=>Number.isInteger(i)&&chapters[i]));
- if(localStorage.getItem('castle-bedtime-lantern-1')==='yes')finished.add(0)
+
 }catch{}
 function remember(){
  try{localStorage.setItem(chapterKey,JSON.stringify({last:chapter,done:[...finished]}))}catch{}
@@ -27,22 +32,21 @@ const grid=picker.querySelector('.night-grid');
 const closePicker=picker.querySelector('header button');
 document.body.append(picker);
 function makePicker(){
- grid.innerHTML=chapters.map(([title,desc],i)=>
-  '<button type="button" data-chapter="'+i+'"><img alt="" src="'+covers[i]+'"><span>'+title+'</span><small>'+desc+'</small><em></em></button>'
+ grid.innerHTML=readingOrder.map(i=>{const [title,desc]=chapters[i];return '<button type="button" data-chapter="'+i+'"><img alt="" src="'+covers[i]+'"><span>'+title+'</span><small>'+desc+'</small><em></em>'+(badge(i)?'<strong class="night-bonus">'+badge(i)+'</strong>':'')+'</button>'}
  ).join('')
 }
 function openPicker(){
  if(!grid.children.length)makePicker();
  picker.querySelector('header span').textContent='已玩完 '+finished.size+' / '+chapters.length+' 个';
- [...grid.children].forEach((el,i)=>{
+ [...grid.children].forEach(el=>{const i=Number(el.dataset.chapter);
    el.setAttribute('aria-current',String(chapter===i));
    el.classList.toggle('complete',finished.has(i));
    el.querySelector('em').textContent=chapter===i?'当前':finished.has(i)?'已完成':''
  });
  picker.showModal();
  document.documentElement.classList.add('night-selecting');
- grid.children[chapter].focus({preventScroll:true});
- const el=grid.children[chapter];
+ grid.children[readingOrder.indexOf(chapter)].focus({preventScroll:true});
+ const el=grid.children[readingOrder.indexOf(chapter)];
  grid.scrollTop=el.offsetTop-(grid.clientHeight-el.clientHeight)/2
 }
 closePicker.onclick=()=>picker.close();
@@ -62,16 +66,13 @@ game.className='night-game';
 
 game.innerHTML=`<div class="night-inner"><div class="night-art">
 <canvas class="night-sky" aria-hidden="true"></canvas><canvas class="night-stage" tabindex="0" role="button" aria-describedby="night-task" aria-label="晚安冒险，回车或空格完成当前互动"></canvas><canvas class="night-overlay" aria-hidden="true"></canvas>
-<header class="night-top"><span class="night-label">${crown} 晚安冒险 <b class="night-page"></b></span><button type="button" class="night-choose" aria-haspopup="dialog" aria-controls="night-picker"><span>${icon('M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z')}换个故事${icon('M6 9l6 6 6-6')}</span></button></header>
-<nav class="night-nav" aria-label="晚安故事"><button class="night-prev" aria-label="上一个故事" type="button">${icon('M15 5l-7 7 7 7')}</button><h2 class="night-title"></h2><button type="button" class="night-next" aria-label="下一个故事">${icon('M9 5l7 7-7 7')}</button></nav></div>
+<header class="night-top"><span class="night-label">${crown}迷湖公主</span><button class="night-history" type="button" aria-controls="night-letter" aria-haspopup="dialog"><span>${heartIcon}我的心愿</span></button>
+<button type="button" class="night-choose" aria-haspopup="dialog" aria-controls="night-picker"><span>${icon('M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z')}换个故事${icon('M6 9l6 6 6-6')}</span></button></header>
+<nav class="night-nav" aria-label="晚安故事"><button class="night-prev" aria-label="上一个故事" type="button">${icon('M15 5l-7 7 7 7')}</button><h2 class="night-title"></h2><button type="button" class="night-next" aria-label="下一个故事">${icon('M9 5l7 7-7 7')}</button></nav><div class="night-surprise"></div></div>
 <footer class="night-bottom">
 <div id="night-task" class="night-instruction" aria-live="polite" aria-atomic="true"><span></span><small></small></div>
 <div class="night-row">
-<button type="button" class="night-action"><svg viewBox="0 0 28 26" aria-hidden="true"><g fill="currentColor"><ellipse cx="4" cy="10" rx="2.8" ry="4" transform="rotate(-22 4 10)"/><ellipse cx="10.4" cy="5.5" rx="3" ry="4.4" transform="rotate(-8 10 5)"/><ellipse cx="17.7" cy="5.5" rx="3" ry="4.4" transform="rotate(8 18 5)"/><ellipse cx="24" cy="10" rx="2.8" ry="4" transform="rotate(22 24 10)"/><path d="M5 21c0-3 4.5-10 9-10s9 7 9 10c0 6-6 2-9 2s-9 4-9-2"/></g></svg><span></span></button>
-<button type="button" class="night-fish" hidden>${icon('M2 12Q9 1 17 10L22 6L21 12L22 18L17 14Q9 23 2 12Z M8 6.7Q13 12 8 17.3 M6 11.5v.4')}小鱼干</button>
-<button type="button" class="night-yarn" hidden>${icon('M20 11A9 9 0 1 1 2 11A9 9 0 1 1 20 11M3 7Q10 8 15 19M2 10Q9 12 11 20M8 9Q10 5 16 4M11 11Q14 7 18 7M13 14Q16 11 20 11M12 20Q16 17 19 20T23 19')}毛线球</button>
-</div>
-<div class="night-steps" role="progressbar" aria-label="回家进度" aria-valuemin="0" aria-valuemax="3">${Array(3).fill(icon('M12 1l3.3 7.2L23 9.4l-5.6 5.5 1.25 7.6L12 19l-6.65 3.5 1.25-7.6L1 9.4l7.7-1.2Z')).join('<i></i>')}</div>
+</div><div class="night-steps" role="progressbar" aria-valuemin="0"></div>
 </footer></div>`;
 const $=q=>game.querySelector('.night-'+q);
 if(slots)slots.replaceWith(game);else document.body.append(game);
@@ -152,13 +153,13 @@ function drawSky(){
  c.shadowBlur=0;c.shadowOffsetY=0;c.shadowColor='transparent';
  c.fillStyle=stops(c.createLinearGradient(0,780,0,H),[[0,p[0]+'00'],[.94,p[0]]]);c.fillRect(0,780,1000,240);
  // Brass suspension wires and a cut-out crescent.
- for(const [x,y,r] of [[90,257,17],[146,192,10],[814,234,18],[938,296,14],[578,274,0]]){
-   c.beginPath();c.moveTo(x,x===578?199:x<200||x>800?80:0);c.lineTo(x,y);c.lineWidth=1.3;c.strokeStyle='#ddb87572';c.stroke();
+ for(const [x,y,r] of [[90,257,17],[146,192,10],[814,234,18],[938,296,14],[chapter===0?528:242,291,0]]){
+   c.beginPath();c.moveTo(x,x===242?206:x<200||x>800?80:0);c.lineTo(x,y);c.lineWidth=1.3;c.strokeStyle='#ddb87572';c.stroke();
    if(!r)continue;
    c.save();c.translate(x,0);c.beginPath();for(let i=0;i<10;i++){const a=TAU*i/10,R=i%2?r*.45:r;c.lineTo(sin(a)*R,y-cos(a)*R)}c.closePath();
    c.shadowColor='#f7ba50';c.shadowBlur=16;c.fillStyle='#f1c572';c.fill();c.restore()
  }
- c.save();c.translate(580,298);c.rotate(-.46);
+ c.save();c.translate(chapter===0?528:244,313);c.rotate(-.46);
  c.beginPath();c.moveTo(0,-70);c.bezierCurveTo(-92,-68,-99,64,0,67);c.bezierCurveTo(49,70,68,30,68,12);c.bezierCurveTo(23,61,-54,6,0,-70);
  c.fillStyle=stops(c.createLinearGradient(0,-50,20,70),[[0,'#fff1ab'],[1,'#f2b34c']]);c.shadowBlur=33;c.shadowColor='#f9ca69a0';c.fill();c.strokeStyle='#ffe1a1';c.lineWidth=2;c.stroke();c.restore();seed=savedSeed
 }
@@ -609,44 +610,21 @@ function batch(p,skip=[]){
   const merged=mesh(p,g,m);merged.castShadow=items.some(o=>o.castShadow)
  }
 }
-const rewardKey='castle-bedtime-lantern-1';
-let found=false;
-try{found=localStorage.getItem(rewardKey)==='yes'}catch{}
+
 const pendant=node(palace,-1.41,2.14,.43);
 cyl(pendant,0,-.39,0,.01,.01,.78,gold,6);star(pendant,0,-.84,.04,.17,'!#fff19d');glow(pendant,0,-.84,.12,1.1);
-pendant.visible=found;
+pendant.visible=false;
 const leafEffects=[];
 for(let i=0;i<16;i++){
  const o=foldLeaf(world,0,0,0,rand(.13,.285),0,sample(fallColors));
  o.visible=false;leafEffects.push({o,x:rand(1.9,4.68),y:rand(3.65,4.44),z:rand(.06,1.72),lag:rand(.04,.83),speed:rand(1.12,2.37)})
 }
-const prints=[];
-for(let i=0;i<6;i++){
- const x=1.37-i*.47,g=node(world,x,.462+.064*cos(x*2),1.18+(i%2?.16:-.16));
- ball(g,0,0,0,.056,.012,.065,'!#ffec91',7);
- for(let j=-1;j<=1;j++)ball(g,-.079+.021*abs(j),0,j*.046,.021,.014,.019,'!#fff4ab',6);
- prints.push(g)
-}
-batch(tree,[starTag]);batch(palace,[litWindow,gate,pendant,...flags]);batch(ground,[ripples]);batch(gown);batch(head,[...eyes,...locks]);
+
+batch(tree,[starTag]);batch(palace,[litWindow,gate,pendant,...flags]);batch(ground,[ripples]);batch(gown);batch(head,[...eyes,...locks,crown]);batch(crown);
 batch(face,[...catEyes,...ear]);batch(lamp);batch(gate);
 for(const g of [...locks,...panels])batch(g);
 const ctx=fx.getContext('2d');
-// Both toys fly out from the book. The fish floats and the wool rolls.
-const fish=node(world),yarn=node(world);
-ball(fish,0,0,0,.369,.221,.13,'#f89945');
-cut(fish,[[.25,0],[.56,.215],[.49,0],[.56,-.215]],-.051,'#ea6335',.102);
-cut(fish,[[-.12,.153],[.12,.331],[.18,.123]],-.016,'#e9663e');
-ball(fish,-.17,.044,.116,.045,.045,.035,dark);
-tube(fish,[[-.06,.18,.06],[-.007,.02,.133],[-.04,-.19,.067]],.025,'#fff2bd');
-glow(fish,0,0,-.18,1.64,.48);batch(fish);
-ball(yarn,0,0,0,.316,.316,.316,'#c63151');
-for(let i=-2;i<=2;i++){
- const a=ring(yarn,0,0,0,.317,.024,i%2?'#ffaaa0':'#f57080');
- a.rotation.set(.25*i,.98,.91);
- const b=ring(yarn,0,0,0,.322,.018,i%2?'#ffafa1':'#ff7378');
- b.rotation.set(1.03,.28*i,-.82)
-}
-batch(yarn);
+
 // Build each scene once and reuse it between rounds.
 const garden=node(world),grounds=[],giftBoxes=[],wishes=[],cakes=[],bells=[],frames3D=[];
 const stages=chapters.map(()=>null);
@@ -672,7 +650,7 @@ function buildGarden(){
   }
  }
  for(const x of [-4.66,-3.48,-2.29,-1.34,-.45,.71,1.73,2.93,4.28]){
-  const g=node(garden,x,.24,-2.41+abs(x)*.12),h=rand(1.07,2.68)*(x<-2.75?.53:1);
+  const g=node(garden,x,.24,-2.41+abs(x)*.12),h=rand(1.07,2.68)*(x>0||x<-2.75?.45:.9);
   for(let j=0;j<3;j++)cyl(g,0,h*(.2+j*.26),0,.034,.71-j*.11,h*.69,sample(['#173b4c','#245254','#356b5e']),9)
  }
  batch(garden,[topDisk])
@@ -721,9 +699,9 @@ function buildJar(p){
   tube(bottle,curve.slice(1).map(([r,y])=>[s*r*.99,y,r*.05]),.024,'!#c1edf3');
   tube(bottle,[[s*1.015,1.35,.63],[s*1.02,1.91,.64],[s*.938,2.16,.61],[s*.78,2.33,.56]],s===-1?.047:.024,'!#c6f4ff')
  }
- spinRing(bottle,0,2.61,0,.792,.09,'#ea8b64');ribbon(node(bottle,0,2.61,.81),0,1.12,'#faad73');
+ spinRing(bottle,0,2.61,0,.792,.09,'#ea8b64');bottleParts.ribbon=ribbon(node(bottle,0,2.61,.81),0,1.12,'#faad73');
  for(let i=0;i<7;i++)star(bottle,.568*sin(i*1.68),.55+.065*(i%3),.56*cos(i*1.68),.086,'!#f7d77a');
- batch(bottle);
+ batch(bottle,[bottleParts.ribbon]);
  for(let i=0;i<3;i++){
   const g=node(p);
   star(g,0,0,0,.395,['!#ffda66','!#ffada4','!#99f3ef'][i]);
@@ -742,46 +720,117 @@ function fruit(p,x,y,z,blue){
   foldLeaf(berry,.048,.27,.03,.21,-1.05,'#649251')
  }
 }
+const tea={},jewels=[],keys=[],pins=[],bottleParts={};
+function envelope(p){
+ const card=node(p);
+ box(card,0,0,0,1.64,1.04,.091,'#ffe7bc');
+ cut(card,[[-.81,.52],[.81,.52],[0,-.11]],.063,'#fff5d6');
+ for(const s of [-1,1])rod(card,[s*.81,-.5,.058],[0,.09,.058],.014,gold);
+ ball(card,0,-.067,.144,.18,.18,.06,'#bc3548');
+ star(card,0,-.051,.208,.11,bright);batch(card);return card
+}
+function buildKeys(p){
+ for(let j=0;j<3;j++){
+  const key=node(p);keys.push(key);
+  rod(key,[0,0,0],[0,-.93,0],.064,bright);
+  for(let k=0;k<2;k++)box(key,.113,-.69-.18*k,0,.25,.106,.13,gold);
+  ring(key,0,.28,0,.365,.046,gold);
+  if(!j){
+   const pts=Array.from({length:13},(_,k)=>[.248*sin(.85+k*.377),.28+.248*cos(.85+k*.377)]);
+   tube(key,pts,.073,'!#ffdd85')
+  }else if(j===1){
+   for(let i=0;i<5;i++)ball(key,.14*cos(i*1.257),.28+.14*sin(i*1.257),0,.1,.1,.063,peach);
+   ball(key,0,.28,.054,.08,.08,.077,bright)
+  }else star(key,0,.28,0,.28,bright);
+  glow(key,0,.3,-.1,1.73,.8);batch(key);
+  const pin=node(palace,[-1.01,0,1.02][j],[1.77,2.52,1.77][j],1);
+  star(pin,0,0,0,.24,'!#fff3ad');glow(pin,0,0,.02,2.16,.86);pins.push(pin)
+ }
+}
+function buildJewels(p){
+ buildGifts(p);
+ for(const m of ['#fe507b','#5edcee','#ffce4c']){
+  const gem=node(p);
+  mesh(gem,new T.OctahedronGeometry(.46),new T.MeshPhongMaterial({color:m,flatShading:true,shininess:83}));
+  ring(gem,0,0,-.1,.42,.034,bright);glow(gem,0,0,-.2,2.66,.88);jewels.push(gem)
+ }
+}
+function buildBottle(p){
+ buildJar(p);
+ const seal=node(p,0,3.29,.96);cyl(seal,0,0,0,.766,.65,.42,'#b97745');disc(seal,.117,.755,.072,gold);star(seal,0,.3,0,.217,bright);
+ bottleParts.seal=seal;bottleParts.card=envelope(p)
+}
 function buildCake(p){
- p.position.set(0,.307,1.1);
+ p.position.set(.79,.31,1.28);
  shadow(p,0,.004,0,4.75,2.86);
- disc(p,.11,1.07,.18,'#e7b27c');cyl(p,0,.31,0,.241,.67,.33,cream);
- disc(p,.55,1.98,.19,'#4b8c94');disc(p,.663,2.01,.066,bright);disc(p,.721,1.96,.087,'#ffecce');
- for(let i=0;i<2;i++){
-  const bottom=node(p),icing=node(p),topper=node(p);
-  const m=i?'#784032':'#e6a958',f=i?'#9dc575':'#f493a3';
-  for(let j=0;j<2;j++){
-   disc(bottom,.2+j*.45,1.56,.40,m);
-   disc(bottom,.424+j*.45,1.58,.082,milk)
-  }
-  disc(icing,.075,1.634,.19,f);
-  cyl(icing,0,.412,0,1.085,1.1,.594,f,48);disc(icing,.691,1.126,.18,milk);
-  for(let k=0;k<18;k++){
-   const a=k*TAU/18;
-   ball(icing,1.54*sin(a),0,1.54*cos(a),.119,.158+.095*(k%3),.117,f,9);
-   ball(icing,1.34*sin(a),.205,1.34*cos(a),.194,.153,.192,milk,9);
-   if(!(k%2)){
-    ball(icing,1.081*sin(a),.526,1.081*cos(a),.089,.074,.09,milk,8);
-    fruit(topper,.89*sin(a),.113,.89*cos(a),i)
+ const plate=tea.plate=node(p);
+ disc(plate,.11,1.07,.18,'#e7b27c');cyl(plate,0,.31,0,.241,.67,.33,cream);
+ disc(plate,.55,1.98,.19,'#4b8c94');disc(plate,.663,2.01,.066,bright);disc(plate,.721,1.96,.087,'#ffecce');
+ spinRing(plate,0,.781,0,1.821,.023,gold);batch(plate);
+ const bowl=tea.bowl=node(p,0,.76,0);
+ cyl(bowl,0,.49,0,1.39,.77,.98,'#56a89f',48);
+ spinRing(bowl,0,.975,0,1.38,.072,milk);spinRing(bowl,0,.83,0,1.3,.042,bright);
+ for(let j=-2;j<=2;j++){const a=j*.53;star(bowl,1.086*sin(a),.517,1.086*cos(a),.154,milk).rotation.set(-.57,a,0,'YXZ')}
+ batch(bowl);
+ const batter=tea.batter=node(bowl,0,1.01,0);
+ disc(batter,0,1.29,.08,'#f5c780');
+ for(let i=0;i<9;i++)ball(batter,.93*sin(i*.698),.044,.93*cos(i*.698),.25,.067,.14,milk);
+ const whisk=tea.whisk=node(bowl,0,1.15,0);
+ cyl(whisk,0,1.15,0,.115,.099,1.47,wine);ball(whisk,0,1.87,0,.115,.124,.114,bright);
+ for(let i=0;i<4;i++){
+  const r=ring(whisk,0,.226,0,.272,.028,bright);r.scale.y=1.65;r.rotation.y=i*pi/4
+ }
+ const oven=tea.oven=node(p,0,.83,-.12);
+ box(oven,0,1.23,-.56,3.5,2.54,1.68,'#b64852');box(oven,0,1.02,.307,3.16,1.78,.055,cream);
+ box(oven,0,1.02,.36,2.93,1.54,.044,'#612a29');box(oven,0,.45,.41,2.77,.053,.087,gold);
+ for(const x of [-1.17,1.17])ball(oven,x,2.18,.45,.156,.156,.123,bright);
+ box(oven,0,2.18,.49,1.452,.109,.12,bright);glow(oven,0,1,.55,3.57,.69);batch(oven);
+ tea.loaf=cyl(oven,0,.52,.52,1.08,1.08,.42,'#ebad63',38);tea.loaf.scale.z=.34;
+ tea.base=new T.MeshPhongMaterial({color:'#daa454'});tea.cream=new T.MeshPhongMaterial({color:'#f493a3'});
+ const radius=1.56,a0=-1.11,a1=.18;
+ for(let j=0;j<2;j++){
+  const start=j?a0:a1,arc=j?a1-a0:TAU-(a1-a0),piece=node(p,0,.775,0),bottom=node(piece),icing=node(piece,0,1.05,0);
+  function layer(g,y,r,h,m){
+   mesh(g,new T.CylinderGeometry(r,r,h,Math.ceil(48*arc/TAU),1,false,start,arc),m,0,y,0);
+   for(const a of [start,start+arc]){
+    const face=box(g,.5*r*sin(a),y,.5*r*cos(a),.012,h,r,m);face.rotation.y=a
    }
   }
-  for(const s of [-1,1]){
-   const spike=node(topper,.27*s,0,.02);spike.rotation.z=-s*.1;
-   cyl(spike,0,.348,0,.069,.069,.685,s===1?pink:'#62b5c7');
-   for(let j=0;j<4;j++)spinRing(spike,0,.14*j+.08,0,.073,.022,milk);
-   ball(spike,0,.832,0,.079,.173,.079,'!#ffda67');glow(spike,0,.86,.08,.83,.77)
+  for(let k=0;k<2;k++){
+   layer(bottom,.21+.523*k,radius,.42,tea.base);layer(bottom,.47+.523*k,1.568,.108,milk)
   }
-  for(const g of [bottom,icing,topper])batch(g);
-  cakes.push([bottom,icing,topper])
+  layer(icing,.072,1.601,.176,tea.cream);
+  const toppers=[node(piece,0,1.21,0),node(piece,0,1.21,0)];
+  for(let k=0;k<24;k++){
+   const a=k*TAU/24-pi;
+   if(+(a>a0&&a<a1)!==j)continue;
+   ball(icing,1.509*sin(a),.023,1.509*cos(a),.122,.134+.093*(k%3),.123,tea.cream,10);
+   if(k%2===0){
+    ball(icing,1.28*sin(a),.228,1.28*cos(a),.222,.18,.22,milk,10);
+    for(let u=0;u<2;u++)fruit(toppers[u],1.244*sin(a),.31,1.244*cos(a),u)
+   }
+  }
+  if(!j){
+   const crownPick=node(toppers[0],.12,.17,-.386);
+   for(const m of [-1,0,1])star(crownPick,.324*m,.35-.088*abs(m),0,.248,bright);
+   box(crownPick,0,.09,0,.92,.14,.12,gold);
+   toppers[1].add(crownPick.clone())
+  }
+  for(const g of [bottom,icing,...toppers])batch(g);
+  cakes.push({piece,icing,toppers})
  }
- const arch=node(p,0,3.58,-1.38);
- tube(arch,[[-4.3,.84,0],[-2.23,.43,0],[0,.19,0],[2.23,.43,0],[4.3,.84,0]],.019,gold);
- for(let i=-5;i<=5;i++){
-  const fl=node(arch,.751*i,.19+.024*i*i,0);fl.rotation.z=.045*i;
-  cut(fl,[[-.234,0],[.234,0],[0,-.386]],0,[milk,pink,'#78c1b7',bright][(i+5)%4])
- }
- batch(arch)
+ const knife=tea.knife=node(p);box(knife,0,0,0,.062,.32,1.76,milk);box(knife,0,.04,1.316,.14,.22,.91,wine);
+ tea.card=envelope(p);
+ const fork=tea.fork=node(p);
+ box(fork,0,0,.15,.13,.052,1.54,gold);box(fork,0,0,-.56,.41,.06,.29,bright);
+ for(let k=-1;k<=1;k++)box(fork,k*.176,0,-.86,.066,.048,.501,bright);
+ const gift=tea.gift=node(p);
+ box(gift,0,.62,0,1.63,1.24,1.35,'#bf4056');box(gift,0,1.18,0,1.762,.27,1.451,'#ec7580');
+ box(gift,0,.648,0,.232,1.346,1.467,bright);box(gift,0,1.205,0,1.788,.08,1.476,bright);
+ ribbon(gift,1.398,1.5,bright);glow(gift,0,1,-.6,4,.83);batch(gift)
 }
+
+
 function buildBells(p){
  const stand=node(p,0,.31,.56);
  for(const s of [-1,1]){
@@ -814,19 +863,21 @@ function buildNight(p){
 }
 function dressScene(){
  if(chapter&&!garden.children.length)buildGarden();
- if(chapter&&!stages[chapter]){
+ if(!stages[chapter]){
   const group=node(world);stages[chapter]=group;
-  [null,buildGifts,buildJar,buildCake,buildBells,buildNight][chapter](group)
+  [buildKeys,buildJewels,buildBottle,buildCake,buildBells,buildNight][chapter](group);
+  if(chapter===2)group.position.x=.72;
+  if(chapter===4){group.position.set(.85,.065,1.68);group.scale.setScalar(.862)}
  }
  stages.forEach((g,i)=>{if(g)g.visible=chapter===i});
  const first=chapter===0,finale=chapter===5;
  ground.visible=bridge.visible=first;garden.visible=!first;
  if(!first)grounds[0].material=paint(['','#809756','#466783','#c38671','#588b76','#3b5263'][chapter]);
- palace.position.set(first?-2.14:finale?-.14:-3.69,first?.34:.303,first?-1.58:-2.46);
- palace.scale.setScalar(first?1:finale?.82:.53);
- tree.position.set(first?3.41:3.58,.32,first?-.53:-1.98);
- tree.scale.setScalar(first?1:finale?.53:.594);
- tree.visible=chapter!==4;
+ palace.position.set(first?-2.14:2.28,first?.34:.303,first?-1.58:-2.1);
+ palace.scale.setScalar(first?.96:chapter===4?.92:.973);
+ tree.position.set(first?3.41:-4.13,.32,first?-.53:-1.82);
+ tree.scale.setScalar(first?.88:finale?.55:.592);
+ tree.visible=true;
  paint(roof).color.set(palettes[chapter][6]);
  fallColors.forEach((m,i)=>paint(m).color.set(first?m:[
   [],['#b9425b','#e65b55','#d78359'],['#688bba','#7087b8','#8a7abd'],['#df6689','#f1949e','#e18578'],[],['#604778','#634485','#7f5393']
@@ -837,10 +888,8 @@ function dressScene(){
 
 
 const slow=matchMedia('(prefers-reduced-motion: reduce)');
-let step=0,clock=0,since=0,seq='',folded=0,catX=2.68,catSpeed=0,choice='',lastChoice='';
-let wave=-10,wiggle=-10,shake=-10,twinkle=-10,pulse=-10,earTwitch=-10,echo=-10;
-let bounce=-10,pet=-10,cheers=0,arrived=-10;
-const point=vec(),lampHome=vec(),sparks=[];
+let clock=0,folded=0,wave=-10,wiggle=-10,shake=-10,twinkle=-10,pulse=-10,earTwitch=-10,echo=-10;
+const point=vec(),sparks=[];
 let target={};
 function resize(){
  const rect=canvas.getBoundingClientRect();if(!rect.width)return;
@@ -851,32 +900,96 @@ function resize(){
 function project(v){const n=v.clone().project(cam);return {x:500*(1+n.x),y:510*(1-n.y)}}
 const at=o=>project(o.getWorldPosition(point));
 const triplets=['左边','中间','右边'],tones=['叮','咚','当'];
-const flavours=[['香草','巧克力'],['草莓','抹茶'],['樱桃','蓝莓']];
-const shell=$('row'), navButton=$('choose');
+const shell=$('row'),navButton=$('choose');
 let state,melodyContext=null;
+const stories=[
+ [
+  ['城堡的门锁了，钥匙掉在哪儿了？','提灯去找'],
+  ['小橘朝树上望了一眼。','摇一摇树'],
+  ['树下闪着光，捡哪一把？','月牙|小花|星星','key'],
+  ['钥匙找到了，河上却没有桥。','放下吊桥'],
+  ['灯照亮了桥面。','走过小桥'],
+  ['锁孔和钥匙刚好合上。','转动钥匙'],
+  ['门开了，窗子还是黑的。','点亮城堡'],
+  ['今晚，给哪扇窗留盏灯？','左塔|阁楼|右塔','window']
+ ],
+ [
+  ['舞会前，王冠上的宝石不见了。','打开首饰盒'],
+  ['第一颗宝石藏在哪儿？','左边|中间|右边','gifts'],
+  ['找到了！把它安在王冠上。','嵌上红宝石'],
+  ['第二颗落进了哪一盒？','左边|中间|右边','gifts'],
+  ['这颗像一滴清亮的湖水。','嵌上海蓝宝'],
+  ['盒子换了位置，最后一颗在哪？','左边|中间|右边','gifts'],
+  ['还差正中间那一颗。','嵌上金钻'],
+  ['三颗宝石都回来了。','戴上王冠']
+ ],
+ [
+  ['迷湖公主捡到了一只空星瓶。','打开瓶塞'],
+  ['先接一颗喜欢的星星。','金色|粉色|湖蓝','stars'],
+  ['再接一颗，星星就有伴了。','','stars'],
+  ['最后一颗，在向你眨眼睛。','','stars'],
+  ['三颗星会拼出什么图案？','连成星座'],
+  ['把这片星空装好，留给两个人。','系上丝带'],
+  ['瓶底浮出了一张双人邀请函。','展开邀请函']
+ ],
+ [
+  ['迷湖公主收到一张下午茶请柬。','拆开请柬'],
+  ['今天烤什么口味的蛋糕？','香草|巧克力'],
+  ['面粉和牛奶准备好啦。','搅匀面糊'],
+  ['面糊变得好细腻。','送进烤箱'],
+  ['蛋糕出炉，抹一层奶油。','草莓|抹茶'],
+  ['再放上喜欢的水果。','樱桃|蓝莓'],
+  ['茶会开始啦，先切一块。','切开蛋糕'],
+  ['这一块，留给迷湖公主。','盛到小碟里'],
+  ['第一口，先尝尝奶油。','尝一口'],
+  ['还剩最后一口。','一口吃掉']
+ ],
+ [
+  ['钟楼睡着了，城堡还没醒。','拉响晨钟'],
+  ...[2,3,4].flatMap((n,j)=>[
+   [['先听两声，再跟着敲。','左塔醒了，再多听一声。','只剩主塔，听最后一段。'][j],'听一听','listen'],
+   ...Array.from({length:n},(_,k)=>['轮到你了，第 '+(k+1)+' 声敲哪只钟？','叮|咚|当','notes'])
+  ]),
+  ['三座塔都醒了，合奏一遍吧。','奏响晨曲']
+ ],
+ [
+  ['今晚，迷湖公主要去露台跳舞。','打开衣橱'],
+  ['挑一条舞裙。','玫瑰红|月光蓝|丁香紫','dress'],
+  ['点亮通往露台的第一盏灯。','点灯'],
+  ['想让灯笼飘向哪边？','向左|向右','wind'],
+  ['为开场选一朵烟花。','爱心|金星|花朵','fireworks'],
+  ['点一下夜空，烟花就开在那里。','左边|正中|右边','sky'],
+  ['在烟花下，跳一支什么舞？','华尔兹|旋转舞','dance'],
+  ['舞曲快结束了，最后一朵放哪儿？','左边|正中|右边','sky'],
+  ['谢幕啦，送给她满天星光。','点燃整片夜空']
+ ]
+];
 function mixKeys(){
- const first=Math.floor(Math.random()*3);
- const next=(first+1+Math.floor(Math.random()*2))%3;
+ const first=Math.floor(Math.random()*3),next=(first+1+Math.floor(Math.random()*2))%3;
  return [first,next,3-first-next]
 }
 function switchChapter(to){
  forgetNote();clue.hidden=true;
- chapter=(to+chapters.length)%chapters.length;
- state={score:0,won:false,last:-12,wrong:-9,hit:-1,wrongAt:-1,reveal:false,
-  opened:new Set(),order:mixKeys(),starts:[],picks:[],flares:[],start:clock};
+ chapter=to;
+ const order=mixKeys();
+ state={score:0,won:false,last:-12,wrong:-9,hit:-1,wrongAt:-1,hint:-1,until:0,
+  opened:new Set(),order,starts:[],picks:[],flares:[],start:clock,notes:[],stars:[],round:-1,
+  targetKey:order[0],plan:stories[chapter]};
  navButton.setAttribute('aria-label','换个故事，当前是'+chapters[chapter][0]);
- $('page').textContent='';
+ $('surprise').innerHTML=badge(chapter);$('surprise').hidden=!badge(chapter);
  $('title').textContent=chapters[chapter][0];
- game.dataset.chapter=chapter+1;game.setAttribute('aria-label','晚安冒险，'+chapters[chapter][0]);
+ game.dataset.chapter=chapter+1;game.setAttribute('aria-label','迷湖公主，'+chapters[chapter][0]);
  game.classList.remove('won');game.style.setProperty('--cover','url("'+covers[chapter]+'")');
- $('steps').setAttribute('aria-label','游戏进度');
- shell.querySelectorAll('.night-extra').forEach(el=>el.remove());
- restart();dressScene();
- if(chapter){step=2;folded=1;state.roundStart=clock;describe()}
- remember();draw()
+ const bar=$('steps');
+ bar.setAttribute('aria-label','故事进度');bar.setAttribute('aria-valuemax',state.plan.length);
+ bar.innerHTML='<i></i>'.repeat(state.plan.length);
+ sparks.length=0;shake=wave=pulse=echo=twinkle=-15;
+ folded=chapter===0?0:1;pendant.visible=false;
+ dressScene();describe();remember();draw()
 }
-$('prev').onclick=()=>switchChapter(chapter-1);
-$('next').onclick=()=>switchChapter(chapter+1);
+const relative=d=>switchChapter(readingOrder[(readingOrder.indexOf(chapter)+d+chapters.length)%chapters.length]);
+$('prev').onclick=()=>relative(-1);
+$('next').onclick=()=>relative(1);
 navButton.onclick=openPicker;
 grid.onclick=e=>{
  const b=e.target.closest('button');if(!b)return;
@@ -884,47 +997,52 @@ grid.onclick=e=>{
  if(n!==chapter)switchChapter(n)
 };
 function setButtons(msg,titles,score,style=''){
- const focus=shell.contains(document.activeElement),index=[...shell.querySelectorAll('.night-extra')].indexOf(document.activeElement);
+ const focus=shell.contains(document.activeElement),index=[...shell.children].indexOf(document.activeElement);
  $('instruction span').textContent=msg;
- $('steps').setAttribute('aria-valuenow',score);
- $('steps').querySelectorAll('svg').forEach((el,i)=>el.classList.toggle('lit',i<score));
- shell.querySelectorAll('.night-extra').forEach(el=>el.remove());
- for(const el of shell.children)el.hidden=true;
- shell.dataset.variant=style;
+ const bar=$('steps');bar.setAttribute('aria-valuenow',score);
+ [...bar.children].forEach((el,i)=>{el.className=i<score?'done':i===score?'current':''});
+ shell.replaceChildren();shell.dataset.variant=style;
  titles.forEach((str,i)=>{
   const el=document.createElement('button');
   el.type='button';el.className='night-extra';el.textContent=str;
   if(style==='notes'&&state.hint===i)el.classList.add('cue');
   if(style==='gifts'&&state.opened.has(i)){el.classList.add('tried');el.textContent='小花';el.disabled=true}
-  el.onclick=()=>{
-   if(state.won){if(i===0)switchChapter(chapter);else openPicker()}
-   else if(state.ready){if(i)writeWish();else quietWish()}
-   else playChapter(i)
-  };
+  if(style==='stars')el.dataset.star=state.left[i];
+  el.onclick=()=>playChapter(i);
   shell.append(el)
  });
- if(focus)shell.querySelectorAll('.night-extra')[Math.max(0,Math.min(index,titles.length-1))].focus({preventScroll:true});
- canvas.setAttribute('aria-label',state.won?'再玩一次':msg);
- game.dataset.step=state.won?5:score;game.dataset.motion='idle'
+ if(focus)(shell.children[Math.max(0,Math.min(index,titles.length-1))]||shell.firstChild)?.focus({preventScroll:true});
+ canvas.setAttribute('aria-label',msg);
+ game.dataset.step=score;game.dataset.motion='idle'
 }
 function finish(text){
- state.won=true;state.score=3;finished.add(chapter);remember();clue.hidden=true;
- game.classList.add('won');
- setButtons(text,['再玩一次','换个故事'],3,'finish')
+ state.ready=false;state.won=true;finished.add(chapter);remember();clue.hidden=true;
+ game.classList.add('won');echo=pulse=clock;
+ setButtons(text,['再玩一次','换个故事'],state.plan.length,'finish')
 }
 function describe(msg){
  const s=state,n=s.score;
- switch(chapter){
- case 1:clue.hidden=n===0;clue.textContent='再看线索';setButtons(msg||['哪只盒子冒出了小猫耳朵？','小橘刚才躲进了哪一盒？','盒子换位啦，小橘在哪儿？'][n],triplets,n,'gifts');break;
- case 2:setButtons(msg||['接住星星，装进许愿瓶。','再接一颗，瓶子会发光。','还差一颗，就能许愿啦。'][n],['接住星星'],n,'catch');break;
- case 3:setButtons(['先选一块蛋糕胚。','小橘想尝哪种奶油？','最后，放上喜欢的水果。'][n],flavours[n],n,'bake');break;
- case 4:
-  if(!s.taught)setButtons('听小橘敲三下，再照着敲。',['听小橘示范'],0,'catch');
-  else{clue.hidden=false;clue.textContent='再听一次';setButtons(msg||['轮到你了，第一声是什么？','接下来是哪一声？','最后一下，敲哪只钟？'][n],tones,n,'notes')}
-  break;
- case 5:setButtons(msg||['挑一朵烟花，送给公主。','点点夜空，烟花就在那里开。','最后一朵，送给小橘。'][n],['爱心','星星','猫爪'],n,'fireworks');break
+ clue.hidden=true;
+ if(n===s.plan.length){
+  if(chapter===2||chapter===3){
+   s.ready=true;finished.add(chapter);remember();
+   setButtons(chapter===3?'吃完啦！碟底藏着一张礼物卡。':'下次见面，一起去做什么？',
+    [chapter===3?'挑一份礼物':'选个约会','换个故事'],n,'prize');return
+  }
+  finish(['灯亮了，欢迎回家，迷湖公主。','王冠闪闪发亮，舞会可以开始啦！','','','晨钟响起，整座城堡醒了。','晚安，迷湖公主。再点夜空试试。'][chapter]);return
  }
+ let [line,options,kind='']=s.plan[n],buttons=options.split('|');
+ if(kind==='stars'){
+  s.left=[0,1,2].filter(k=>!s.stars.includes(k));buttons=s.left.map(k=>['金色','粉色','湖蓝'][k])
+ }
+ if(kind==='key')line='锁上刻着'+['月牙','小花','星星'][s.targetKey]+'，该拿哪一把？';
+ if(kind==='gifts'||kind==='notes'){clue.hidden=false;clue.textContent=kind==='notes'?'再听一次':'再看线索'}
+ if(kind==='gifts'&&n===5&&(slow.matches||game.classList.contains('night-still')))line='最后一颗藏在哪里？';
+ if(chapter===3&&n===6)line=['樱桃','蓝莓'][s.picks[5]]+'摆好啦，下午茶开始！';
+ if(chapter===3&&n===8)line='先尝一口'+['香草','巧克力'][s.picks[1]]+'蛋糕吧。';
+ setButtons(msg||line,buttons,n,kind||(buttons.length===1?'catch':'choice'))
 }
+
 function chime(i){
  if(document.querySelector('audio')?.paused===false)return;
  const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)return;
@@ -942,132 +1060,146 @@ function chime(i){
   }
  }catch{}
 }
-function playChapter(i,point){
- const s=state,n=s.score;
- if(s.ready){writeWish();return}
- if(s.demo){sprinkle(point);return}
- if(chapter===4&&!s.taught){showClue();return}
- if(s.won&&chapter!==5){switchChapter(chapter);return}
- if(s.reveal&&chapter!==5){sprinkle(point||target.cat);return}
- const correct=s.order[n];
- if(i==null){
-  if(chapter===1||chapter===4)i=clamp(1+Math.round((point.x-500)/(chapter===1?251:180)),0,2);
-  else if(chapter===5)i=n%3;
-  else if(chapter===3)i=point.x>500?1:0;
- }
- if(chapter===2){
-  const remaining=[0,1,2].filter(k=>!s.picks.includes(k));
-  i=remaining[0];
-  if(point)i=remaining.sort((a,b)=>Math.abs(point.x-300-200*a)-Math.abs(point.x-300-200*b))[0]
- }
- const picked=point||{x:[1,4].includes(chapter)?[246,500,754][i]:500,y:chapter===1?618:482};
- sprinkle(picked);wiggle=wave=earTwitch=clock;
- if(chapter===1||chapter===4){
-  if(chapter===4)chime(i);
-  if(i!==correct){
-   s.wrong=clock;s.wrongAt=i;
-   if(chapter===1){
-    s.opened.add(i);describe(s.opened.size>1?'只剩一个盒子啦！':correct<i?'喵声从左边传来。':'听，右边有动静！')
-   }else{s.hint=correct;describe('这一下是「'+tones[correct]+'」，再试试。')}
-   return
-  }
- }
- if(chapter===5){
-  const px=point?clamp(point.x,158,842):[263,723,478][n%3];
-  const py=point?clamp(point.y,316,565):[407,362,439][n%3];
-  launch(i,px,py,0);
-  if(s.won||s.reveal)return
- }
- s.last=clock;s.hit=i;s.hint=-1;s.starts.push(clock);s.picks.push(i);s.score++;
- if(chapter===3&&s.score===3)echo=clock+.3;
- if(chapter===1||s.score===3){
-  s.reveal=true;clue.hidden=true;
-  $('instruction span').textContent=['','喵！被你找到啦！','许个愿，数到三。','蜡烛亮啦，许个愿吧。','小橘也跟着唱起来了。','抬头看，满天都是烟花！'][chapter];
-  $('steps').setAttribute('aria-valuenow',s.score);
-  $('steps').querySelectorAll('svg').forEach((el,k)=>el.classList.toggle('lit',k<s.score));
-  game.dataset.motion='reward';
-  if(chapter===5){launch(1,228,390,.81);launch(0,746,362,1.06);launch(2,500,455,1.48)}
- }else describe()
-}
-function advanceChapter(){
- const s=state;
- if(s.demo){tickClue();return}
- if(!s.reveal||clock-s.last<[0,1.34,1.48,1.32,.95,2.44][chapter])return;
- s.reveal=false;
- if(chapter===1&&s.score<3){s.opened.clear();s.wrongAt=-1;showClue();return}
- if(chapter===2){
-  s.ready=true;setButtons('三颗星到齐，许个愿吧。',['默默许愿','写下心愿'],3,'finish');return
- }
- const cakeName=chapter===3?s.picks.map((v,k)=>flavours[k][v]).reverse().join(''):'';
- finish(['','三次都找到啦，小橘认输！','',cakeName+'蛋糕做好啦！','叮咚！城堡的灯全亮啦。','晚安，迷湖公主和小橘。'][chapter])
- if(chapter===3){clue.hidden=false;clue.textContent='许个愿'}
-}
-
-// Drafts never go into browser storage. Only the confirmation button can post.
+// Only acknowledged deliveries get a local receipt. A guest cannot query the inbox.
 const wishURL='https://castle-wish-post-xmh.shaunwyh.chatgpt.site/wish';
+const historyKey='xmh-wish-receipts-v1';
 const letter=document.createElement('dialog');
-letter.id='night-letter';
-letter.setAttribute('aria-labelledby','wish-title');
-letter.innerHTML='<form autocomplete="off"><header><span>✦　星星许愿瓶　✦</span><button type="button" class="wish-close" aria-label="关闭心愿笺">'+icon('M6 6l12 12M18 6L6 18')+'</button></header>'+
- '<h3 id="wish-title">你希望什么成真？</h3>'+
- '<div class="wish-write"><label for="wish-note">写给城堡主人</label><textarea id="wish-note" maxlength="160" rows="4" autocomplete="off" spellcheck="false" placeholder="我希望，下次见面的时候……"></textarea><output>0 / 160</output></div>'+
- '<p class="wish-preview" hidden></p><p class="wish-privacy">确认寄出后，只有城堡主人能在私人信箱里读到。游戏不会公开你的愿望。</p>'+
- '<p class="wish-status" role="status"></p><div class="wish-actions"><button type="button" class="wish-back">默默许愿</button><button type="submit" class="wish-confirm">看看心愿笺</button></div></form>';
+letter.id='night-letter';letter.setAttribute('aria-labelledby','wish-title');
+letter.innerHTML='<form autocomplete="off"><header><span></span><button type="button" class="wish-close" aria-label="关闭心愿笺">'+icon('M6 6l12 12M18 6L6 18')+'</button></header>'+
+ '<h3 id="wish-title"></h3><div class="wish-options"></div>'+
+ '<div class="wish-write"><label for="wish-note"></label><textarea id="wish-note" maxlength="120" rows="2" autocomplete="off" spellcheck="false"></textarea><output></output></div>'+
+ '<p class="wish-preview" hidden></p><section class="wish-list" hidden></section><p class="wish-privacy"></p>'+
+ '<p class="wish-status" role="status"></p><div class="wish-actions"><button type="button" class="wish-back">再改一下</button><button type="submit" class="wish-confirm">看看心愿笺</button></div></form>';
 document.body.append(letter);
-const note=letter.querySelector('textarea'),receipt=letter.querySelector('.wish-preview'),closeNote=letter.querySelector('.wish-close');
-const warn=letter.querySelector('.wish-status'),backNote=letter.querySelector('.wish-back'),sendNote=letter.querySelector('.wish-confirm');
-let reviewing=false,pending=false,draftKey='',previousDraft='';
-function letterView(next){
- reviewing=next;warn.textContent='';
- letter.querySelector('.wish-write').hidden=next;
- receipt.hidden=!next;receipt.textContent=next?note.value.trim():'';
- letter.querySelector('h3').textContent=next?'把心愿寄给城堡主人？':'你希望什么成真？';
- backNote.textContent=next?'再改一下':'默默许愿';
- sendNote.textContent=next?'确认寄出':'看看心愿笺';
- letter.querySelector('output').textContent=note.value.length+' / 160'
+const field=q=>letter.querySelector(q);
+const note=field('textarea'),receipt=field('.wish-preview'),closeNote=field('.wish-close'),options=field('.wish-options');
+const warn=field('.wish-status'),backNote=field('.wish-back'),sendNote=field('.wish-confirm'),historyList=field('.wish-list');
+let reviewing=false,pending=false,draftKey='',previousDraft='',selection=-1,library=false,lastButton=null;
+const wishTypes={
+ 3:[['面霜','我想要一罐面霜','M6 9V6h12v3M5 10h14v8a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2zM10 15h4'],
+    ['精华','我想要一瓶精华','M10 7V4a2 2 0 0 1 4 0v3M9 7h6v3H9zM9 10l-2 3v7a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-7l-2-3M10 16h4'],
+    ['唇膏','我想要一支润唇膏','M9 11V5l6-3v9M8 11h8v10H8zM8 14h8']],
+ 2:[['看海','下次见面，一起去看海','M3 13q2 2 4 0t4 0t4 0t5 0M3 18q2 2 4 0t4 0t4 0t5 0M7 10a5 5 0 0 1 10 0'],
+    ['野餐','下次见面，一起去野餐','M3 10h18l-3 10H6zM7 10l4-7M17 10l-4-7M10 14v2M14 14v2'],
+    ['看电影','下次见面，一起看场电影','M3 5h18v14H3zM7 5v14M17 5v14M3 10h4m10 0h4M3 14h4m10 0h4M11 10l3 2-3 2z']]
+};
+function records(){
+ try{
+  const rows=JSON.parse(localStorage.getItem(historyKey)||'[]');
+  return rows.filter(r=>r&&typeof r.note==='string'&&[2,3].includes(r.story)&&Number.isFinite(r.time)&&typeof r.id==='string')
+ }catch{return []}
 }
-function forgetNote(){draftKey=previousDraft=note.value=receipt.textContent='';letterView(false)}
+function saveRecord(id,message){
+ try{
+  const rows=records().filter(r=>r.id!==id);
+  rows.unshift({id,note:message,time:Date.now(),story:chapter});
+  localStorage.setItem(historyKey,JSON.stringify(rows));
+  return true
+ }catch{return false}
+}
+function previewText(){
+ const extra=note.value.trim();
+ if(selection===3)return extra;
+ return selection<0?'':wishTypes[chapter][selection][1]+(extra?'。'+extra:'。')
+}
+function letterView(next){
+ reviewing=next;warn.textContent='';historyList.hidden=true;field('.wish-actions').hidden=false;
+ const cake=chapter===3;
+ field('header span').textContent=cake?'✦　下午茶的隐藏礼物':'✦　星空下的邀请';
+ field('h3').textContent=next?'迷湖公主的心愿笺':cake?'想拆开哪份礼物？':'下次见面，一起去…';
+ options.hidden=next;field('.wish-write').hidden=next||selection<0;
+ field('label').textContent=selection===3?'我的心愿':cake?'喜欢的品牌或款式（选填）':'再加一句（选填）';
+ note.placeholder=selection===3?'我想……':cake?'比如，清爽一点的……':'比如，想去的地方……';
+ receipt.hidden=!next;receipt.textContent=next?previewText():'';
+ field('.wish-privacy').textContent=next?'只寄给讲故事的我，本机也会留一份。':'';
+ field('.wish-privacy').hidden=!next;
+ backNote.hidden=!next;sendNote.textContent=next?'确认寄出':'看看心愿笺';
+ field('output').textContent=note.value.length+' / 120';
+ [...options.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(selection===i)));
+ fitLetter()
+}
+function forgetNote(){
+ draftKey=previousDraft=note.value=receipt.textContent='';selection=-1;reviewing=false
+}
 function fitLetter(){
  if(!letter.open)return;
  const v=window.visualViewport,hh=v?.height||innerHeight;
  letter.style.setProperty('--avail',hh+'px');
  letter.style.setProperty('--top',((v?.offsetTop||0)+hh*.5)+'px')
 }
-function writeWish(){
- letter.querySelector('header span').textContent=chapter===3?'✦　蛋糕上的心愿　✦':'✦　星星许愿瓶　✦';
- letterView(false);letter.showModal();fitLetter();
+function revealLetter(){
+ lastButton=document.activeElement;letter.showModal();fitLetter();
  document.documentElement.classList.add('night-selecting');
- letter.querySelector('form').scrollTop=0;
- note.focus({preventScroll:true})
+ field('form').scrollTop=0
 }
-function quietWish(){
- if(pending)return;
- if(letter.open)letter.close();
- forgetNote();state.ready=false;twinkle=clock;finish('这颗星只属于你，心愿没有寄出。')
+function writeWish(){
+ if(!state.ready||letter.open)return;
+ library=false;options.replaceChildren();
+ [...wishTypes[chapter],['自己写','','M4 20l4-1 12-12-3-3L5 16zM14 7l3 3']].forEach(([name,,path],i)=>{
+  const el=document.createElement('button');el.type='button';
+  el.innerHTML=icon(path)+name;
+  el.onclick=()=>{
+   if(selection!==i)note.value='';
+   selection=i;letterView(false);
+   if(i===3)note.focus()
+  };
+  options.append(el)
+ });
+ letterView(false);revealLetter()
 }
+function renderHistory(){
+ const rows=records();
+ field('header span').textContent='✦　迷湖公主的城堡';
+ field('h3').textContent='我的心愿';
+ field('.wish-privacy').hidden=false;field('.wish-privacy').textContent='这里只显示在这个浏览器里寄出的心愿。';
+ warn.textContent='';historyList.hidden=false;historyList.replaceChildren();
+ if(!rows.length){
+  const empty=document.createElement('p');empty.textContent='第一张心愿笺，等你来寄。';historyList.append(empty)
+ }
+ rows.forEach(r=>{
+  const card=document.createElement('article'),head=document.createElement('small'),text=document.createElement('p'),remove=document.createElement('button');
+  head.textContent=new Date(r.time).toLocaleDateString('zh-CN')+' · '+chapters[r.story][0]+' · 已寄出';
+  text.textContent=r.note;remove.type='button';remove.textContent='移除本机记录';
+  remove.onclick=()=>{
+   if(!remove.dataset.armed){remove.dataset.armed='yes';remove.textContent='确认移除本机记录';return}
+   try{localStorage.setItem(historyKey,JSON.stringify(records().filter(row=>row.id!==r.id)));renderHistory()}
+   catch{warn.textContent='暂时无法移除，请稍后再试。'}
+  };
+  card.append(head,text,remove);historyList.append(card)
+ });
+ for(const id of [3,2]){
+  const go=document.createElement('button');go.type='button';go.className='wish-go';
+  go.textContent=(id===3?'去下午茶找礼物':'去星瓶约一次见面')+'  ›';
+  go.onclick=()=>{letter.close();if(chapter!==id||state.won)switchChapter(id)};
+  historyList.append(go)
+ }
+}
+$('history').onclick=()=>{
+ library=true;options.hidden=receipt.hidden=field('.wish-write').hidden=field('.wish-actions').hidden=true;
+ renderHistory();revealLetter()
+};
 window.visualViewport?.addEventListener('resize',fitLetter);
 window.visualViewport?.addEventListener('scroll',fitLetter);
 letter.addEventListener('cancel',e=>{if(pending)e.preventDefault()});
 letter.addEventListener('close',()=>{
- document.documentElement.classList.remove('night-selecting');
- if(state.ready)shell.querySelector('.night-extra:last-child')?.focus({preventScroll:true})
+ document.documentElement.classList.remove('night-selecting');historyList.replaceChildren();
+ if(lastButton?.isConnected&&lastButton!==document.body)lastButton.focus({preventScroll:true})
 });
-note.addEventListener('input',()=>{
- letter.querySelector('output').textContent=note.value.length+' / 160';
- warn.textContent=''
-});
+note.addEventListener('input',()=>{field('output').textContent=note.value.length+' / 120';warn.textContent=''});
 closeNote.onclick=()=>{if(!pending)letter.close()};
-backNote.onclick=()=>{if(reviewing){letterView(false);note.focus()}else quietWish()};
+backNote.onclick=()=>{if(reviewing)letterView(false)};
 letter.querySelector('form').onsubmit=async event=>{
  event.preventDefault();
- if(pending)return;
- const message=note.value.trim();
- if(!message){warn.textContent='先写下一句心愿吧。';note.focus();return}
+ if(pending||library||!state.ready)return;
+ const message=previewText();
+ if(selection<0){warn.textContent='先挑一个喜欢的吧。';return}
+ if(!message){warn.textContent='写下你的心愿吧。';note.focus();return}
  if(!reviewing){
-  note.blur();letterView(true);letter.querySelector('form').scrollTop=0;return
+  note.blur();letterView(true);field('form').scrollTop=0;return
  }
+
  if(!['https://xmh.formihu.cn','https://shaunwyh.github.io'].includes(location.origin)){
-  warn.textContent='这是离线试玩，无法投递。请在城堡原网址打开许愿瓶。';return
+  warn.textContent='这是离线试玩，无法投递。请在城堡原网址寄出心愿。';return
  }
  if(!draftKey||previousDraft!==message){
   draftKey=crypto.randomUUID?crypto.randomUUID():Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('').replace(/(.{8})(.{4})(.{4})(.{4})(.{12})/,'$1-$2-$3-$4-$5');
@@ -1084,106 +1216,14 @@ letter.querySelector('form').onsubmit=async event=>{
   clearTimeout(timer);pending=sendNote.disabled=backNote.disabled=closeNote.disabled=false
  }
  if(sent){
-  letter.close();forgetNote();state.ready=false;twinkle=echo=pulse=clock;sprinkle({x:500,y:512});
-  finish('心愿已寄到城堡主人的信箱。')
+  const stored=saveRecord(draftKey,message);letter.close();forgetNote();state.ready=false;twinkle=echo=pulse=clock;sprinkle({x:500,y:512});
+  finish(stored?'寄出啦，在「我的心愿」里可以回看。':'已寄出，本机未能保存记录。')
  }else{
   warn.textContent='还没收到投递回执，心愿仍在这里。请稍后重试。';sendNote.textContent='重新投递'
  }
 };
 
-const clue=document.createElement('button');
-clue.type='button';clue.className='night-clue';clue.hidden=true;
-$('bottom').appendChild(clue);
-clue.onclick=()=>{if(chapter===3&&state.won)writeWish();else showClue()};
-function showClue(){
- const s=state;
- if(s.demo||s.won||s.reveal)return;
- clue.hidden=true;s.demo=true;s.hint=-1;s.roundStart=clock;
- if(chapter===1){
-  s.opened.clear();s.wrongAt=-1;
-  const shuffle=s.score===2&&!slow.matches&&!game.classList.contains('night-still');
-  s.swap=shuffle?(s.order[s.score]+1+(s.order[0]%2))%3:null;
-  setButtons(shuffle?'盯住小橘，盒子要换位啦。':'记住小橘藏在哪里。',['看好小橘'],s.score,'catch')
- }else{
-  s.taught=true;s.playIndex=-1;
-  setButtons('看亮光，也可以听钟声。',tones,s.score,'notes');
-  ringDemo(0)
- }
- game.dataset.motion='clue'
-}
-function ringDemo(k){
- const s=state;
- s.playIndex=k;
- const i=k<3?s.order[k]:-1;
- s.hint=i;s.hit=i;s.last=clock;
- shell.querySelectorAll('.night-extra').forEach((el,j)=>el.classList.toggle('cue',i===j));
- if(i>=0){chime(i);wiggle=earTwitch=clock;sprinkle({x:500+180*(i-1),y:495})}
-}
-function tickClue(){
- const s=state,elapsed=clock-s.roundStart;
- if(chapter===4){
-  const k=Math.floor(elapsed/.86);
-  if(k<3&&s.playIndex!==k)ringDemo(k);
-  if(k<3)return;
-  s.hint=-1;s.hit=-1;s.last=-20
- }else if(elapsed<(s.swap==null?2.05:3.10))return;
- s.demo=false;describe()
-}
-function giftPose(t,which){
- const s=state,a=t-s.roundStart;
- const showing=s.demo&&a<1.66,shifting=s.demo&&s.swap!=null;
- const p=shifting?1-smooth((a-1.81)/1.13):0;
- for(const [i,{g}] of giftBoxes.entries()){
-  const d=!shifting?0:i===which?s.swap-i:i===s.swap?which-i:0;
-  const loc=i+d*p;
-  g.position.set((loc-1)*3.01,.30,2.02-.34*abs(loc-1)+(i===which?.8:-.8)*sin(pi*p))
- }
- const still=game.classList.contains('night-still');
- if(still)return;
- if(!s.won&&!s.reveal&&s.score>0){
-  cat.visible=showing;
-  if(showing)cat.position.y=.48+.60*sin(pi*clamp(a/1.66))
- }
-}
 
-function label(text,action,stars){
- shell.dataset.variant='';
- const choices=!action,focused=document.activeElement,refocus=$('row').contains(focused);
- $('instruction span').textContent=text;
- $('action span').textContent=action;
- $('action').hidden=choices;
- $('fish').hidden=$('yarn').hidden=!choices;
- if(refocus&&focused.hidden)(choices?$('fish'):$('action')).focus({preventScroll:true});
- $('steps').setAttribute('aria-valuenow',stars);
- $('steps').querySelectorAll('svg').forEach((el,j)=>el.classList.toggle('lit',j<stars));
- canvas.setAttribute('aria-label',choices?'帮小橘挑一个玩具':action);
- game.dataset.step=step;game.dataset.motion=seq||'idle'
-}
-function go(i,motion=''){
- step=i;seq=motion;since=clock;
- if(seq==='wake'){wiggle=wave=clock;label('咦，谁在叫我呀？','给它加油',0)}
- else if(seq==='jump'){shake=clock;label('三、二、一……跳！','给它加油',0)}
- else if(seq==='bridge'){twinkle=clock;label('看，纸桥自己铺开了！','给它加油',1)}
- else if(seq==='cross'){
-  earTwitch=clock;
-  label(choice==='fish'?'小鱼干，别跑！':'毛线球，等等我！','给它加油',1)
- }
- else if(seq==='return'){
-  game.classList.add('cinematic');echo=clock+1.76;
-  label('小橘在公主怀里打起了呼噜。','送颗爱心',2)
- }
- else if(i===0)label('小橘在装睡，尾巴却摇个不停。','叫醒小橘',0);
- else if(i===2)label('拿什么引小橘过桥呢？','',1);
- else if(i===4){arrived=wave=clock;label('小橘伸出了两只小爪子。','抱它回家',2)}
- else if(i===5)finish('嘘，公主和小橘都睡着了。')
-}
-function restart(){
- game.classList.remove('cinematic');
- folded=catSpeed=cheers=0;catX=2.68;choice='';sparks.length=0;
- bounce=pet=earTwitch=wiggle=wave=twinkle=shake=echo=pulse=-10;
- leafEffects.forEach(l=>l.o.visible=false);
- go(0)
-}
 function sprinkle(p){
  if(!p)return;
  const n=slow.matches?2:8;
@@ -1193,130 +1233,261 @@ function sprinkle(p){
  }
  if(sparks.length>64)sparks.splice(0,sparks.length-64)
 }
-function act(toy,spot){
- if(state.won){if(chapter===5&&spot)playChapter(null,spot);else switchChapter(chapter);return}
- if(chapter){playChapter(null,spot||{x:500,y:532});return}
- const age=clock-since;
- const home=seq==='return',windowTime=home&&age>3.42;
- const headPos=windowTime?{x:500,y:430}:target.cat;
- sprinkle(spot||headPos);
- if(seq){
-  // A tap during the animation always gets a response without skipping the story.
-  pet=wiggle=earTwitch=clock;cheers++;
-  if(!home)wave=clock;
-  if(seq==='cross'&&clock-bounce>.54)bounce=clock;
-  if(home){if(windowTime){pendant.visible=true;pulse=twinkle=clock}else echo=clock}
-  if(spot)sprinkle(headPos);
+const clue=document.createElement('button');
+clue.type='button';clue.className='night-clue';clue.hidden=true;$('bottom').appendChild(clue);
+clue.onclick=()=>showClue();
+const kindNow=()=>state.plan[state.score]?.[2];
+function showClue(){
+ const s=state;
+ if(s.demo||s.won||s.until||!['gifts','notes'].includes(kindNow()))return;
+ clue.hidden=true;s.demo=true;s.hint=-1;s.roundStart=clock;
+ if(chapter===1){
+  s.round=(s.score-1)/2;
+  s.opened.clear();s.wrongAt=-1;
+  const shuffle=s.round===2&&!slow.matches&&!game.classList.contains('night-still');
+  s.swap=shuffle?(s.order[s.round]+1+(s.order[0]%2))%3:null;
+  setButtons(shuffle?'看准宝石，盒子要换位啦。':'记住宝石藏进了哪一盒。',['看好宝石'],s.score,'catch')
+ }else{
+  s.playIndex=-1;
+  setButtons('跟着亮光，记住这段旋律。',tones,s.score,'notes');ringDemo(0)
+ }
+ game.dataset.motion='clue'
+}
+function ringDemo(k){
+ const s=state;
+ s.playIndex=k;
+ const i=s.notes[k]??-1;
+ s.hint=i;s.hit=i;s.last=clock;
+ shell.querySelectorAll('.night-extra').forEach((el,j)=>el.classList.toggle('cue',i===j));
+ if(i>=0){chime(i);wave=clock;sprinkle({x:540+164*(i-1),y:560})}
+}
+function tickClue(){
+ const s=state,elapsed=clock-s.roundStart;
+ if(chapter===4){
+  const k=Math.floor(elapsed/.71);
+  if(k<s.notes.length&&s.playIndex!==k)ringDemo(k);
+  if(k<s.notes.length)return;
+  s.hint=-1;s.hit=-1
+ }else if(elapsed<(s.swap==null?1.52:2.58))return;
+ s.demo=false;describe()
+}
+function playChapter(i,point){
+ const s=state,n=s.score,kind=kindNow(),len=shell.children.length;
+ if(letter.open||picker.open)return;
+ if(s.until||s.demo){if(point)sprinkle(point);return}
+ if(s.won){
+  if(point&&chapter===5){launch(s.picks[4],clamp(point.x,145,855),clamp(point.y,310,581),0);return}
+  if(i===1)openPicker();else switchChapter(chapter);
   return
  }
- pet=-10;cheers=0;
- if(step===0)go(0,'wake');
- else if(step===2){
-  choice=toy||(lastChoice==='fish'?'yarn':'fish');lastChoice=choice;
-  go(2,'bridge')
- }else if(step===4)go(4,'return')
+ if(s.ready){if(i===1)openPicker();else writeWish();return}
+ if(i==null){
+  const x=point?.x??500;
+  i=clamp(Math.floor(x*len/1000),0,len-1);
+  if(kind==='notes')i=clamp(1+Math.round((x-568)/155),0,2);
+  if(kind==='stars'&&point){
+   const ds=s.left.map(j=>{const pos=at(wishes[j]);return Math.hypot(pos.x-x,pos.y-point.y)});
+   i=ds.indexOf(Math.min(...ds))
+  }
+ }
+ const picked=point||{x:len===3?[244,500,756][i]:505,y:602};
+ sprinkle(picked);wave=wiggle=earTwitch=clock;
+ if(kind==='gifts'||kind==='notes'||kind==='key'){
+  const correct=kind==='notes'?s.notes[s.beat]:kind==='key'?s.targetKey:s.order[s.round];
+  if(kind==='notes')chime(i);
+  if(i!==correct){
+   s.wrong=clock;s.wrongAt=i;
+   if(kind==='gifts'){
+    s.opened.add(i);describe(s.opened.size>1?'只剩一个盒子啦！':correct<i?'左边有道亮光。':'右边有道亮光。')
+   }else if(kind==='notes'){s.hint=correct;describe('这一下是「'+tones[correct]+'」，再试试。')}
+   else describe('对一对锁上的'+['月牙','小花','星星'][correct]+'图案。');
+   return
+  }
+  if(kind==='notes')s.beat++;
+ }
+ if(kind==='stars'){i=s.left[i];s.stars.push(i)}
+ if(kind==='listen'){
+  s.round++;s.beat=0;s.notes=mixKeys().slice(0,2+s.round);
+  if(s.round===2)s.notes.push(s.notes[0])
+ }
+ if(chapter===0&&n===1)shake=clock;
+ if(chapter===4&&n===0)chime(1);
+ if(chapter===5){
+  if(kind==='sky')launch(s.picks[4],point?clamp(point.x,152,848):[230,500,770][i],point?clamp(point.y,319,544):[435,346,446][i],0);
+  if(n===8){launch(1,222,400,0);launch(0,728,378,.35);launch(2,490,446,.77);launch(s.picks[4],315,346,1.25)}
+ }
+ s.last=clock;s.hit=i;s.hint=-1;s.starts.push(clock);s.picks.push(i);s.score++;
+ if(chapter===3&&n>=8)echo=clock+.45;
+ if(chapter===4&&s.score===s.plan.length){s.encore=[1,0,2,0,1,2];s.finalBeat=-1}
+ const delays=[[.2,.64,.46,.73,1.16,.68,.48,.56],[.25,.77,.45,.77,.45,.77,.45,1.03],[.28,.56,.56,.56,.78,.42,.58],[.45,.27,.86,1.32,.43,.46,.72,.8,1,1.28],[],[.24,.4,.45,.52,.26,.53,1.24,.54,1.7]];
+ const delay=chapter===4?(s.encore?2.41:kind==='listen'?.15:.17):delays[chapter][n];
+ s.until=clock+delay;
+ clue.hidden=true;game.dataset.motion='reward';
+ if(kind==='gifts')$('instruction span').textContent='找到了！';
+ if(chapter===3&&n===3)$('instruction span').textContent='叮！蛋糕慢慢鼓了起来。';
+ if(s.encore)$('instruction span').textContent='听，整座城堡都在唱歌。';
 }
-$('action').onclick=()=>act();
-$('fish').onclick=()=>act('fish');
-$('yarn').onclick=()=>act('yarn');
+function update(dt){
+ const s=state;
+ if(s.demo){tickClue();return}
+ if(!s.until)return;
+ if(s.encore){
+  const k=Math.floor((clock-s.starts[s.starts.length-1])/.39);
+  if(k<s.encore.length&&k!==s.finalBeat){s.finalBeat=k;s.hint=s.hit=s.encore[k];s.last=clock;chime(s.hit)}
+ }
+ if(clock<s.until)return;
+ s.until=0;
+ if(s.encore)s.hint=-1;
+ if(kindNow()==='gifts'||kindNow()==='notes'&&s.beat===0)showClue();else describe()
+}
 canvas.addEventListener('click',e=>{
  const r=canvas.getBoundingClientRect();
- act('',e.detail?{x:(e.clientX-r.left)*1000/r.width,y:(e.clientY-r.top)*1020/r.height}:null)
+ playChapter(null,e.detail?{x:(e.clientX-r.left)*1000/r.width,y:(e.clientY-r.top)*1020/r.height}:null)
 });
 canvas.addEventListener('keydown',e=>{
- if(['Enter',' '].includes(e.key)){e.preventDefault();e.stopPropagation();if(!e.repeat)act()}
+ if(['Enter',' '].includes(e.key)){e.preventDefault();e.stopPropagation();if(!e.repeat)playChapter(0)}
 });
-function update(dt){
- if(chapter){advanceChapter();return}
- const t=clock-since;
- if(seq==='wake'&&t>.87)go(1,'jump');
- else if(seq==='jump'&&t>2.24)go(2);
- else if(seq==='bridge'){
-  folded=smooth(t/.78);
-  if(t>=.78)go(3,'cross')
- }else if(seq==='cross'){
-  const u=clamp((t-.47)/2.42);
-  // Ease in and out with a steady stride in the middle.
-  catSpeed=4.36/2.42*(1-.76*cos(TAU*u));
-  if(t<.47)catSpeed=0;
-  catX=2.68-4.36*(u-.76*sin(TAU*u)/TAU);
-  if(t>2.9){catX=-1.68;catSpeed=0;go(4)}
- }else if(seq==='return'){
-  if(t>7.15){
-   found=true;pendant.visible=true;try{localStorage.setItem(rewardKey,'yes')}catch{}go(5)
-  }else if(t>3.42&&t-dt<=3.42)label('城堡里，亮起一盏星星灯。','送颗爱心',2)
+
+function serveTea(t,sec,elapsed){
+ const s=state,n=s.score,a=t-s.last,c=tea;
+ const mixBatter=n===3?smooth(a/.85):0,serve=elapsed(7,.8),bite=elapsed(8,.95),last=elapsed(9,.92);
+ c.card.visible=n<2||n>=10;
+ c.card.position.set(n>=10?.37:1.63,n>=10?1.83+elapsed(9,1.2)*.38:1.32+.074*sin(sec*2),n>=10?.96:1.54);
+ c.card.rotation.set(-.36,-.26,n>=10?-.205:.14);
+ c.card.scale.setScalar(n>=10?1.22*smooth((a-.64)/.52):.87*(1-elapsed(0,.43)));
+ c.gift.visible=n>=10;c.gift.position.set(-.37,.79,0);c.gift.scale.setScalar(smooth((a-.61)/.52));
+ c.gift.rotation.y=.24*sin(sec*1.8);
+ c.bowl.visible=n>0&&n<4;c.bowl.scale.setScalar(elapsed(0,.44));
+ c.whisk.position.x=.58+.47*sin(mixBatter*5*pi);c.whisk.position.z=.52*cos(mixBatter*5*pi);
+ c.whisk.rotation.z=-.412+.129*sin(5*pi*mixBatter);c.batter.rotation.y=TAU*mixBatter;
+ c.batter.children[0].material=paint(s.picks[1]?'#864434':'#f5c780');
+ c.oven.visible=n===4&&a<1.16;c.oven.scale.setScalar(1-smooth((a-.97)/.19));
+ c.loaf.scale.y=.12+.784*elapsed(3,.97);c.loaf.position.y=.48+c.loaf.scale.y*.5;
+ c.base.color.set(s.picks[1]?'#834434':'#e0a057');c.cream.color.set(s.picks[4]?'#94bf72':'#f47993');
+ const cut=elapsed(6,.68),eat=sin(pi*bite)+sin(pi*last);
+ c.knife.visible=n===7&&a<.74;c.knife.position.set(-.74+.87*cut,2.78-1.16*sin(pi*cut),.73);
+ c.knife.rotation.y=mix(-1.11,.18,cut);c.knife.rotation.x=-.23;
+ c.plate.scale.set(1-.24*serve,1,1-.24*serve);
+ cakes.forEach(({piece,icing,toppers},j)=>{
+  piece.visible=(n===0||n>=4&&t-s.starts[3]>=1.03)&&(j?last<.87:serve<1);
+  icing.visible=n===0||n>=5;icing.scale.y=n===0?1:elapsed(4,.37);
+  toppers.forEach((g,i)=>{
+   g.visible=i===(s.picks[5]??0)&&(n===0||n>=6);
+   g.position.y=1.21+(n?1-elapsed(5,.44):0)*1.13
+  });
+  const scale=n<4?1:clamp((t-s.starts[3]-1.03)/.275);
+  if(!j){
+   piece.position.set(.97*serve,.775,-.55*serve);piece.scale.setScalar(scale*(1-serve));return
+  }
+  const u=clamp((bite-.48)*2.6),v=clamp((last-.47)*2.7);
+  piece.scale.setScalar(scale*(1+.14*serve-.41*u)*(1-v));
+  piece.position.set(-.54*cut-.34*serve+.31*u-2.59*eat,.775+.49*sin(pi*serve)+1.32*eat,.831*cut-1.32*serve+.32*eat);
+  piece.rotation.y=serve*1.51;piece.rotation.x=-eat*.22
+ });
+ c.fork.visible=n>=8&&n<=10&&last<.94;
+ c.fork.rotation.set(-.247-eat*.38,1.25,-.045);c.fork.position.set(.13-2.48*eat,.91+1.36*eat,.28);
+ if(eat>.19){
+  top.rotation.x=.166*eat;
+  head.rotation.y=.255*eat;head.rotation.x=.157*eat;
+  arms[1].shoulder.rotation.z=1.195+eat*.52;
+  if(eat>.8)eyes.forEach((e,i)=>e.children.forEach(m=>m.visible=m===smiles[i]))
  }
 }
-
-function playPose(t,sec){
- if(!chapter)return;
- const s=state,age=t-s.last,wrong=t-s.wrong,n=s.score,beat=sin(pi*clamp(age/.58));
- const hide=chapter===1,ringing=chapter===4,show=chapter===5;
- const jumping=beat*(slow.matches?.18:1);
- const x=hide?-1.43:ringing?-3.69:show?-1.54:-3.05;
- const z=hide?-1.45:show?2.06:ringing?1.45:1.28;
- girl.position.set(x,.318,z);girl.scale.setScalar(hide?.94:ringing?.9:show?.92:1.06);
- girl.rotation.y=show?2.65:hide?.13:.68;
- head.rotation.x=show?-.38:-.18*beat;
- girlShadow.position.set(x,.309,z);
- lamp.visible=!hide&&!ringing&&!show;
- lamp.position.set(x+.85,.95+.093*sin(sec*3),1.95);
- if(hide){
-  const which=s.order[s.reveal||s.won?n-1:n];
-  for(const [i,{lid,flower}] of giftBoxes.entries()){
-   const good=which===i,open=good&&(s.reveal||s.won);
-   const pop=open?sin(pi*clamp(age/.76)):0;
-   lid.rotation.z=good?.053*sin(sec*5):0;
-   lid.rotation.x=-.66*pop;
-   lid.position.y=1.1+.09*pop+(good?.043*sin(sec*5.1):0);
-   if(s.opened.has(i)){
-    lid.rotation.x=-.43;lid.position.y=1.17;flower.visible=true;
-    flower.position.y=1.423;flower.rotation.z=sin(sec*2)*.23
-   }else flower.visible=false
-  }
-  const g=giftBoxes[which].g,up=(s.reveal||s.won)?smooth(age/.36):0;
-  cat.scale.setScalar(1.19);
-  cat.position.set(g.position.x+.07+.105*sin(sec*3),.433+.108*sin(sec*4)+1.43*up+.19*jumping,g.position.z-.88);
-  cat.rotation.y=.025;face.rotation.x=-.24;catShadow.visible=false
-  giftPose(t,which);
-  cat.position.x=g.position.x+.07+.105*sin(sec*3);
-  cat.position.z=g.position.z-.88;
- }else{
-  const cx=ringing?3.87:show?1.03:3.03;
-  cat.position.set(cx,.323+.33*jumping,1.86);cat.scale.setScalar(ringing?1.06:1.35);
-  cat.rotation.y=show?-2.55:-.51;face.rotation.x=show?-.4:-.23-.12*beat;
-  catShadow.position.set(cx,.307,1.86)
+function moveGems(t,sec,elapsed){
+ const s=state,n=s.score,a=t-(s.roundStart??t);
+ const r=Math.max(0,s.round),which=s.order[r],shown=s.demo&&a<1.27;
+ const shift=s.demo&&s.swap!=null?1-smooth((a-1.39)/1.05):0;
+ const open=n===r*2+2;
+ for(const [i,{g,lid,flower}] of giftBoxes.entries()){
+  const d=!shift?0:i===which?s.swap-i:i===s.swap?which-i:0,loc=i+d*shift;
+  g.position.set((loc-1)*3.01,.30,2.33-.27*abs(loc-1)+(i===which?.68:-.68)*sin(pi*shift));
+  const yes=which===i&&(shown||open),wrong=s.opened.has(i);
+  lid.rotation.x=yes?-.91:wrong?-.45:0;lid.position.y=yes?1.52:1.1;lid.position.z=yes?-.52:0;
+  flower.visible=wrong;flower.position.y=1.54;flower.rotation.z=.25*sin(sec*2)
  }
- if(chapter===2)wishes.forEach((g,i)=>{
-  const index=s.picks.indexOf(i),u=index>=0?smooth((t-s.starts[index])/.72):0;
-  const a=i*TAU/3+.22*sin(sec*.853);
-  const left=[-2.35,0,2.41][i],high=[3.48,4.28,3.46][i];
-  g.position.set(mix(left+.23*sin(a+sec),[-.44,.41,0][i],u),mix(high+.24*sin(sec+a),[1.37,1.34,2.18][i],u)+.53*sin(pi*u),1.13+.18*sin(sec*1.8+a));
-  g.rotation.z=.153*sin(sec*2+i)+u*TAU;g.scale.setScalar(1.1+.099*cos(sec*3+i)-.14*u)
- });
- if(chapter===3)for(let k=0;k<3;k++){
-  const show=k<n,base=[.78,1.68,2.442][k],u=show?clamp((t-s.starts[k])/.52):0;
-  cakes.forEach((parts,j)=>{
-   const g=parts[k];g.visible=j===(s.picks[k]??0);
-   if(!show&&k>0)g.visible=false;
-   g.position.y=show?base+(1-u)**2*1.53+.078*abs(sin(2*pi*u)):base+.071*sin(sec*2);
-   g.rotation.y=show?(.26*(1-u)):.14*sin(sec*1.25);g.scale.y=1-.093*sin(pi*u)
+ const wearing=elapsed(7,.87);
+ crown.position.y=.652+.67*(1-wearing);crown.scale.setScalar(1.53-.53*wearing);
+ for(const [j,gem] of jewels.entries()){
+  const travel=elapsed(j*2+2,.64),socket=crown.localToWorld(vec([-.19,.19,0][j],j===2?.276:.148,.298)),g=giftBoxes[s.order[j]].g;
+  gem.visible=travel>0||j===r&&(shown||open);
+  const lift=shown?1-smooth((a-.87)/.41):1;
+  gem.position.set(g.position.x,1.36+1.14*lift+.132*sin(sec*3),g.position.z);
+  gem.position.lerp(socket,travel);gem.position.y+=.921*sin(pi*travel);
+  gem.scale.setScalar(1-travel*.813);gem.rotation.y=sec*1.337
+ }
+}
+function playPose(t,sec){
+ const s=state,n=s.score,a=t-s.last;
+ const elapsed=(index,period)=>s.starts[index]==null?0:smooth((t-s.starts[index])/period);
+ const beat=sin(pi*clamp(a/.58)),ease=slow.matches?0:1;
+ const opening=chapter===0,show=chapter===5,hide=chapter===1,ringing=chapter===4;
+ const walk=opening?elapsed(4,1.16):0,spin=show?elapsed(6,1.22):hide?elapsed(7,1.01):0;
+ const stride=sin(walk*10*pi),jump=.135*beat*ease;
+ const x=opening?mix(2.58,-2.05,walk):hide?-1.62:ringing?-3.14:show?-1.46+spin*1.1:-2.37;
+ const z=opening?1.19:hide?-.96:show?1.57:1.03;
+ const y=opening?.377+.159*sin(pi*walk):.309;
+ const size=opening?1.246:hide?1.28:show?1.625:ringing?1.28:1.53;
+ girl.position.set(x,y+jump+abs(stride)*.108,z);girl.scale.setScalar(size);
+ girl.rotation.y=(opening?-.33-.88*sin(pi*walk):hide?.047:show?.16:.31)+spin*TAU*(show&&s.picks[6]===1?2:1)*ease;
+ girlShadow.position.set(x,y,z);girlShadow.scale.set(1.85*size,1.21*size,1);
+ const dance=sin(pi*spin)*ease;
+ gown.scale.x=gown.scale.z=1+.32*dance;gown.rotation.y=.07*sin(sec*1.9);
+ top.rotation.z+=.15*dance*sin(spin*TAU)-.043*beat;head.rotation.x=-.116+.114*beat;
+ head.rotation.y=opening?-.096:.047+.087*sin(sec*1.01);
+ paint(rose).color.set(show?[rose,'#418fc0','#9863ba'][s.picks[1]??0]:rose);
+ paint(pink).color.set(show?[pink,'#80bfe1','#c18add'][s.picks[1]??0]:pink);
+ for(let i=0;i<2;i++){
+  boots[i].position.z=.084+(i?1:-1)*.139*stride;
+  arms[i].shoulder.rotation.z+=(i?1:-1)*dance*.89
+ }
+ cat.visible=catShadow.visible=opening&&n<5;
+ cat.position.set(4.11,.367+.153*beat,1.72);cat.scale.setScalar(.8);cat.rotation.y=-.74;face.rotation.x=-.22;
+ catShadow.position.set(4.11,.393,1.72);catShadow.scale.set(1.32,.82,1);
+ lamp.visible=opening&&n>=1&&n<=6;
+ lamp.position.set(x+.792,1.23+.071*sin(sec*3),z+.534);lamp.scale.setScalar(1.23);
+ if(opening){
+  fold(elapsed(3,.74));gate.rotation.y=-1.78*elapsed(5,.65);doorLight.material.opacity=.897*elapsed(5,.65);
+  keys.forEach((g,j)=>{
+   const pick=elapsed(2,.43),chosen=s.picks[2]===j,turn=elapsed(5,.65);
+   g.visible=n>=2&&n<=6&&(!pick||chosen||pick<1);
+   g.position.set(mix([-.93,.33,1.61][j],x-.82,pick),mix(2.91+.142*sin(sec*2+j),2.01,pick)+.72*(1-elapsed(1,.57)),1.87);
+   g.rotation.z=-.146+turn*TAU+(s.wrongAt===j?.29*sin((t-s.wrong)*26)*clamp(1-(t-s.wrong)/.58):0);
+   g.scale.setScalar(1.17*(chosen?1-turn:1-pick))
+  });
+  if(n>=7)windows.forEach(w=>w.material.opacity=1)
+ }
+ pins.forEach((p,k)=>p.visible=opening&&n===8&&s.picks[7]===k);
+ crown.position.y=.652;crown.scale.setScalar(1);
+ if(hide)moveGems(t,sec,elapsed);
+ if(chapter===2){
+  const {seal,card,ribbon}=bottleParts,cap=1-elapsed(0,.32)+elapsed(5,.42);
+  seal.position.y=3.29+1.43*(1-cap);seal.scale.setScalar(cap);ribbon.visible=n>=6;
+  card.visible=n===7;card.position.set(.02,2.94+elapsed(6,.59),1.64);card.rotation.set(-.36,.12,.12);
+  card.scale.setScalar(elapsed(6,.59));
+  wishes.forEach((g,i)=>{
+   const index=s.stars.indexOf(i),u=index>=0?elapsed(index+1,.57):0;
+   g.position.set(mix([-1.65,.75,3.58][i]+.194*sin(sec+i),[.29,1.13,.74][i],u),mix([4.35,4.61,3.15][i]+.177*sin(sec*1.45+i),[1.54,1.54,2.28][i],u)+.57*sin(pi*u),1.06);
+   g.rotation.z=.194*sin(sec*2+i)+u*TAU;g.scale.setScalar(1.27+.102*cos(sec*3+i)-.28*u)
   })
  }
- if(ringing)bells.forEach(({g,halo},i)=>{
-  const cue=i===s.hint,a=i===s.hit?age:i===s.wrongAt?wrong:10;
-  g.rotation.z=.31*sin(12*a)*Math.exp(-2.9*a)+(cue?.065:.013)*sin(sec*3);
-  halo.material.opacity=s.won?.78:cue?.75+.22*sin(sec*4):.08
- });
+ if(chapter===3)serveTea(t,sec,elapsed);
+ if(ringing){
+  bells.forEach(({g,halo},i)=>{
+   const cue=i===s.hint,age=i===s.hit?a:i===s.wrongAt?t-s.wrong:10;
+   g.rotation.z=.31*sin(12*age)*Math.exp(-2.9*age)+(cue?.063:.013)*sin(sec*3);
+   halo.material.opacity=s.won?.78:cue?.91:.08
+  });
+  windows.forEach((w,j)=>w.material.opacity=n>=[4,8,13][j%3]?.98:.09);doorLight.material.opacity=s.won?.95:.05
+ }
  if(show)frames3D.forEach((g,j)=>{
   const u=(sec*.11+j*.19)%1;
-  g.position.set(-4.6+(j*3.03)%9.32+.35*sin(j+sec),1.3+u*4,-1.3);
-  g.scale.setScalar((.82+.16*sin(sec+j))*sin(pi*u))
- });
- if(s.won&&ringing){
-  windows.forEach(w=>w.material.opacity=1);doorLight.material.opacity=.95
- }
+  g.visible=n===0||n>=3;
+  g.position.set(-4.6+(j*3.03)%9.32+.35*sin(j+sec)+(s.picks[3]?1:-1)*elapsed(3,.65)*u,1.13+u*(n===3?1.55:4),-1.3);
+  g.scale.setScalar((1.12+.16*sin(sec+j))*sin(pi*u))
+ })
 }
+
+
 function launch(shape,x,y,lag){
  const parts=[],col=[['#ff8689','#ffd6b1'],['#ffc259','#fff5ac'],['#80e8ea','#fff1be']][shape];
  for(let i=0;i<92;i++){
@@ -1328,11 +1499,7 @@ function launch(shape,x,y,lag){
    const vx=(j,f)=>f(j*pi/5)*(j%2?.49:1)*142;
    dx=mix(vx(k,sin),vx(k+1,sin),u);dy=-mix(vx(k,cos),vx(k+1,cos),u)
   }else{
-   if(i<36){dx=68*sin(i*TAU/36);dy=49+47*cos(i*TAU/36)}
-   else{
-    const j=Math.floor((i-36)/14),b=(i-36)%14*TAU/14;
-    dx=62*(j-1.5)+21*sin(b);dy=(j===0||j===3?-18:-69)+30*cos(b)
-   }
+   const r=94+37*cos(6*a);dx=r*sin(a);dy=r*cos(a)
   }
   parts.push({dx,dy,c:col[i%2],r:rand(3.4,6.4)})
  }
@@ -1341,14 +1508,13 @@ function launch(shape,x,y,lag){
 }
 function celebration(c,t){
  const s=state,age=t-s.last;
- if(chapter===1&&game.classList.contains('night-still')&&(!s.score||s.demo||s.reveal||s.won)){
-  const k=s.order[s.score-(s.reveal||s.won?1:0)];
-  c.save();c.translate(500+251*(k-1),534+7*sin(3*t));c.fillStyle='#ffe492';
-  c.shadowColor='#6c391d';c.shadowBlur=5;
-  for(const [x,y,r] of [[0,12,20],[-28,-9,8],[-10,-23,9],[10,-23,9],[28,-9,8]]){
-   c.beginPath();c.arc(x,y,r,0,TAU);c.fill()
-  }
-  c.restore()
+ if(chapter===1&&s.demo&&game.classList.contains('night-still')){
+  const k=s.order[s.round];c.save();c.fillStyle='#ffe492';sparkle(c,500+251*(k-1),575,57);c.restore()
+ }
+ if(chapter===2&&s.score>=5){
+  const pos=wishes.map(at);
+  c.save();c.beginPath();c.strokeStyle='#fff9b8';c.lineWidth=4;c.shadowColor='#ffbd54';c.shadowBlur=16;
+  pos.forEach(({x,y})=>c.lineTo(x,y));c.closePath();c.stroke();c.restore()
  }
  if(chapter===4){
   const a=s.hint;
@@ -1364,11 +1530,11 @@ function celebration(c,t){
    }
   }
  }
- if(chapter===2&&s.score===3||chapter===3&&s.score===3){
+ if(s.ready||s.won&&chapter!==5){
   c.save();c.fillStyle='#ffe594';c.shadowBlur=6;c.shadowColor='#ffc764';
   for(let j=0;j<20;j++){
    const a=TAU*j/20+t*.32,r=145+26*sin(j*1.78+t*2);
-   sparkle(c,500+sin(a)*r,569+cos(a)*r,8+6*sin(t*4+j))
+   sparkle(c,566+sin(a)*r,569+cos(a)*r,8+6*sin(t*4+j))
   }
   c.restore()
  }
@@ -1399,95 +1565,24 @@ function celebration(c,t){
 
 
 function pose(t){
- const age=t-since,wake=seq==='wake'?age:100,jump=seq==='jump'?age:-1,home=seq==='return'?age:step===5?9:0;
- const bend=smooth((home-.19)/.58)-smooth((home-1.27)/.79),hug=smooth((home-.65)/1.05),carry=smooth((home-1.12)/.95);
- const turn=smooth((home-3.45)/.65),walk=smooth((home-3.82)/1.8),inside=smooth((home-5.44)/.43),moving=home>3.82&&home<5.62;
- const sec=slow.matches?0:t;
- const nod=sin(sec*1.82),stir=clamp(1-(t-wiggle)/1.67),sway=sin((t-shake)*12)*Math.pow(clamp(1-(t-shake)/1.52),2);
- const pull=step===4?smooth((t-arrived)/.72):home>0?1:0;
- const focus=smooth(home/1.12),zoom=smooth((home-.45)/1.55)-smooth((home-3.25)/1.4),sleeping=smooth((home-5.15)/1.75);
- const amount=slow.matches?.25:1;
- cam.zoom=1+(.54*focus+1.42*zoom+2.26*sleeping)*amount;
- camTarget.set(-2.14*focus-.155*zoom,2.83-1.01*focus+.036*zoom+.37*sleeping,1.3*focus-walk*2.12);
- view();
- const look=step<2?.15:0;
- const stride=moving?sin(home*14):0;
- girl.position.set(-3.17+.67*pull+.356*walk,.377+.055*abs(stride),1.26-walk*2.13);
- girl.rotation.y=.576-.54*hug+pi*turn;
- girl.scale.setScalar(1-.66*smooth((home-4.1)/1.48)-.33*inside);girl.visible=home<5.82;
- girlShadow.position.set(girl.position.x,.38,girl.position.z);girlShadow.visible=girl.visible;
- gown.scale.y=1-.40*bend;gown.scale.x=1+.17*bend;
- top.position.y=1-.43*bend+.016*nod;
- top.rotation.x=bend*.243+carry*.03;top.rotation.z=.046*bend+.08*hug+.017*nod;
- head.rotation.set(-look+.009*carry+.038*nod,.12+.063*carry+.044*sin(sec),-.077-.095*carry+.033*nod);
+ const sec=slow.matches?0:t,nod=sin(sec*1.82),sway=sin((t-shake)*12)*Math.pow(clamp(1-(t-shake)/1.52),2);
+ const swing=sin(10*(t-wave))*clamp(1-(t-wave)/1.45);
+ top.position.y=1+.016*nod;top.rotation.z=.017*nod;top.rotation.x=0;
+ head.rotation.z=-.077+.033*nod;
  const blink=(sec%3.34)<.132&&sec>0;
  for(let i=0;i<2;i++){
-  const s=i?1:-1,arm=arms[i],swing=sin(10*(t-wave))*clamp(1-(t-wave)/1.45);
-  boots[i].position.z=.084+s*.117*stride;
-  const resting=blink||home>2.3&&home<3.27;
-  eyes[i].children.forEach(m=>m.visible=(m===smiles[i])===resting);
-  locks[i].rotation.z=s*.09+.045*nod-.13*stride;
-  arm.shoulder.rotation.set(-.11-1.10*hug-.183*bend+s*.17*stride,0,s*(i?1.05-.17*hug:.245+.075*nod+.94*abs(swing)-.32*hug));
-  arm.fore.rotation.set(-.17+.30*hug-.24*bend,0,s*(i?.56-.91*hug:.08+abs(swing)-.99*hug));
-  arm.fore.scale.y=1+(i?.39:.75)*hug
+  const sign=i?1:-1,arm=arms[i];
+  eyes[i].children.forEach(m=>m.visible=(m===smiles[i])===blink);
+  locks[i].rotation.z=sign*.09+.045*nod;
+  arm.shoulder.rotation.set(-.18,0,sign*(i?.85+.12*nod:.245+.075*nod+.94*abs(swing)));
+  arm.fore.rotation.set(-.17,0,sign*(i?.51:.08+abs(swing)));
+  ear[i].rotation.z=(i?-.29:.29)+.142*sin(t*20)*clamp(1-(t-earTwitch)*2);
+  catEyes[i].children.forEach(m=>m.visible=(m===catSmile[i])===blink)
  }
- arms[1].grip.getWorldPosition(lampHome);lampHome.y-=.348;lampHome.z+=.052;
- lamp.position.copy(lampHome);
- // A small paper gift leaps from the princess's light and leads the kitten.
- fish.visible=step===3&&choice==='fish';yarn.visible=step===3&&choice==='yarn';
- if(step===3){
-  const obj=choice==='fish'?fish:yarn;
-  const u=smooth(age/.55),end=smooth((age-2.5)/.39);
-  const arc=sin(pi*u),hops=(2.68-catX)*pi/1.12;
-  const rise=choice==='fish'?1.31+.19*sin(age*8):.83+.48*abs(sin(hops));
-  obj.position.set(mix(lampHome.x,catX-.87+.36*end,u),mix(lampHome.y,rise,u)+.95*arc,1.87);
-  obj.rotation.set(-.07,.04,choice==='fish'?.31*cos(age*9):hops);
-  obj.scale.setScalar(1.21*smooth(age/.18)*(1-end))
- }
- if(home>0)lamp.position.lerp(vec(-3.38,.693,1.38),smooth(home/.8));
- lamp.rotation.z=.112*sin(2.2*sec);
- lamp.scale.setScalar(1-.32*walk);
- fire.intensity=1.72+.24*sin(sec*6.9)+.13*nod;halo.material.opacity=.88+.06*sin(sec*6);
- const jumping=smooth((jump-.88)/.93),land=clamp((jump-1.8)/.43),flight=sin(pi*jumping);
- const crouch=.18*sin(pi*land)+.2*sin(pi*clamp((jump-.53)/.39));
- const branch=step<2&&jumping<.999;
- if(branch)cat.position.set(2.335+.34*jumping+.19*sway,2.105-1.744*jumping+flight*.968,-.015+1.195*jumping);
- else cat.position.set(catX,.36+.149*clamp(1-Math.pow((catX-.15)/1.68,2)),1.18);
- const waddling=catSpeed>.1,pace=(2.68-catX)*7.1;
- const testing=step===3?sin(pi*clamp((2.52-catX)/.89)):0;
- const hop=step===3?Math.max(sin(pi*clamp((t-bounce)/.52)),choice==='yarn'?sin(pi*clamp((age-1.35)/.67)):0):0;
- cat.position.y+=.52*hop*amount;
- if(step===4&&!seq)cat.position.y+=.04*abs(sin(sec*3.2));
- if(home>0){
-   const carried=vec(.61+.186*bend,.252+.57*carry,.539+.152*bend).multiplyScalar(girl.scale.x);
-   carried.applyQuaternion(girl.quaternion).add(girl.position);
-   cat.position.lerp(carried,hug)
- }
- cat.scale.setScalar((1-.326*hug)*girl.scale.x);
- cat.visible=girl.visible;cat.rotation.y=-.324-.36*flight-.12*Math.max(0,jumping)-.66*(waddling?1:0)+hug*.245+pi*turn;
- catShadow.visible=!branch&&hug<.62;
- catShadow.position.set(cat.position.x,abs(catX-.14)<1.55?.561:.39,1.19);
- const stretching=sin(pi*clamp(wake/1.17));
- body.scale.set(1+.077*stretching,1-crouch+.117*stretching+.018*nod-.136*(waddling?1:0),1);
- body.rotation.z=.13*flight+.095*stretching+.049*nod+.134*hug+.16*hop;
- body.position.y=.033*abs(sin(pace))*catSpeed-.026*testing;
- face.rotation.y=step===0?.22*smooth(wake):-.131-.08*nod+.26*flight;
- face.rotation.x=-.12-.26*stretching+.25*flight+.18*(step===3?sin(t*1.7):0)+.26*testing;
- face.rotation.z=-.091+.049*sin(sec*2.03)+.121*sin(7*(t-wiggle))*stir;
- for(let i=0;i<4;i++){
-   const s=i===0||i===3?-1:1,paw=paws[i];
-   paw.rotation.z=s*.59*sin(pace)*catSpeed*.68+(i<2?-.67:.28)*flight+(i<2?-.86*stretching:0)-(i===1?.56:0)*testing;
-   paw.position.y=.343+.12*clamp(s*cos(pace))*catSpeed+.084*hug+(i===1?.087:0)*testing;
-   if(i<2&&step===4&&!seq){paw.rotation.x=-.95;paw.position.y+=.19+.033*sin(sec*5+i)}
-   else paw.rotation.x=0;
-   if(hop>0)paw.rotation.z+=hop*(i<2?-.55:.35);
-   if(i<2){
-    ear[i].rotation.z=(i?-.29:.29)+.158*sin(sec*2+i)*stir+.142*sin(t*20)*clamp(1-(t-earTwitch)*2);
-    const closed=step===0&&wake===100?(sec%4<1.6):wake<.63||home>2||sec%3.98>3.83;
-    catEyes[i].children.forEach(a=>a.visible=(a===catSmile[i])===closed)
-   }
- }
- for(let i=0;i<tail.length;i++)tail[i].rotation.z=(i===0?(branch?-.65:1.14):branch?(i<6?-.148:.254):i<5?.17:-.24)+.092*sin(sec*2.32-i*.37)+.061*stir*sin(t*8-.33*i);
+ face.rotation.z=-.091+.049*sin(sec*2.03);
+ for(let i=0;i<tail.length;i++)tail[i].rotation.z=(i===0?1.14:i<5?.17:-.24)+.092*sin(sec*2.32-i*.37);
+ lamp.rotation.z=.112*sin(2.2*sec);fire.intensity=1.42+.24*sin(sec*6.9);halo.material.opacity=.88+.06*sin(sec*6);
+
  tree.rotation.z=-.079*sway+.008*sin(sec*1.63);
  starTag.rotation.z=.21*sway+.06*nod;
  for(let j=0;j<leafEffects.length;j++){
@@ -1499,17 +1594,12 @@ function pose(t){
      o.position.set(px,mix(y,py,u*u),z);o.rotation.set(u*5+1.1,pi*u*1.3,u*TAU+j);o.scale.setScalar(.202*(1-smooth((t-shake-5)/2)))
    }
  }
- fold(folded);
- prints.forEach((g,i)=>{g.visible=step===3&&catX<g.position.x-.22;g.scale.setScalar(.77+.184*sin(t*3+i))});
+
  ripples.position.z=.053*sin(sec*1.6);
  flags.forEach((f,i)=>f.rotation.y=.29*sin(sec*2+i));
  windows.forEach((w,i)=>w.material.opacity=.43+.118*sin(sec*2.42+i)+.53*clamp(1-(t-pulse)/1.81));
- gate.rotation.y=-1.85*(smooth(home/.91)-smooth((home-5.74)/.56));
- doorLight.material.opacity=.84*(smooth(home/.85)-smooth((home-5.74)/.59))+.35*clamp(1-(t-pulse));
- hearthLight.material.opacity=.41-.1*sleeping+.052*sin(sec*3);
- litWindow.visible=home>6.01;
- litWindow.scale.setScalar(smooth((home-6.01)/.51));
- little.rotation.z=-.098+.03*nod;tiny.rotation.z=.09+.038*sin(sec*1.45);
+ gate.rotation.y=0;doorLight.material.opacity=.35*clamp(1-(t-pulse));
+ hearthLight.material.opacity=.41+.052*sin(sec*3);litWindow.visible=false;
  pendant.rotation.z=.089*sin(sec*2);
  lamp.visible=true;
  playPose(t,sec);
@@ -1524,7 +1614,7 @@ function sparkle(c,x,y,r){
  c.closePath();c.fill()
 }
 function sheen(t){
- const c=ctx,age=t-since,Q=slow.matches?1:t;
+ const c=ctx,Q=slow.matches?1:t;
  c.clearRect(0,0,SIZE,H);c.save();
  c.fillStyle='#ffe394';c.shadowColor='#ffcf52';c.shadowBlur=9;
  for(const [x,y,r,a] of specks){
@@ -1538,24 +1628,15 @@ function sheen(t){
   const x=850-flight*590,y=196+flight*221;
   for(let i=0;i<21;i++){c.globalAlpha=(1-i/21)*sin(pi*flight);sparkle(c,x+6*i,y-2*i,i?3:15)}
  }
- if(!chapter&&step===0&&!seq){
-  for(let j=0;j<2;j++){
-   const q=(Q*.53+.46*j)%1;c.globalAlpha=.3+.7*sin(pi*q);c.shadowBlur=3;c.fillStyle='#fff5c7';c.font='italic bold '+(19+q*15)+'px Georgia';
-   c.fillText('z',target.cat.x+46+q*61,target.cat.y-25-q*55)
-  }
- }
+
  if(t-echo>=0&&t-echo<1.75){
   for(let j=0;j<3;j++){
-   const f=clamp((t-echo-j*.16)/1.3);c.save();c.globalAlpha=sin(f*pi);c.translate(target.girl.x+(seq==='return'?165:46)+j*29+7*sin(f*8),target.girl.y-36-110*f);
+   const f=clamp((t-echo-j*.16)/1.3);c.save();c.globalAlpha=sin(f*pi);c.translate(target.girl.x+46+j*29+7*sin(f*8),target.girl.y-36-110*f);
    c.scale(.7+.38*f,.7+.38*f);c.fillStyle='#ffac92';c.shadowColor='#d74d4a';c.beginPath();
    c.moveTo(0,12);c.bezierCurveTo(-30,-5,-9,-20,0,-8);c.bezierCurveTo(11,-20,29,-4,0,12);c.fill();c.restore()
   }
  }
- if(step===5){
-  for(let j=0;j<15;j++){
-   c.globalAlpha=(sin(Q*2+j)+1)*.4;sparkle(c,502+sin(TAU*j/15)*190,478+cos(TAU*j/15)*180,j%2?9:5);
-  }
- }
+
  c.restore();
  for(let i=sparks.length-1;i>=0;i--){
   const p=sparks[i],u=clamp((t-p.start)/.83);
@@ -1569,28 +1650,7 @@ function sheen(t){
   }else{c.fillStyle='#fff0a8';sparkle(c,0,0,p.r)}
   c.restore()
  }
- if(chapter)celebration(c,t);
- let voice='';
- if(seq==='wake')voice='喵？';
- else if(seq==='jump'&&age<.87)voice='嘿咻！';
- else if(step===2&&!seq)voice='喵～';
- else if(seq==='cross'&&age<1.1)voice=choice==='fish'?'好香！':'我的！';
- else if(step===4&&!seq)voice='抱抱！';
- if(t-pet<.75&&(seq!=='return'||age<2.7))voice=seq==='return'?'呼噜…':['喵呜！','咪～','喵！'][cheers%3];
- if(chapter)voice=(chapter===1&&state.reveal||chapter===4&&t-state.last<.54)?'喵！':'';
- if(voice){
-  const x=clamp(target.cat.x+100,94,901);
-  const y=clamp(target.cat.y-129+5*sin(Q*3.2),230,792);
-  c.save();c.translate(x,y);
-  c.fillStyle='#fff1cf';c.shadowColor='#41232d66';c.shadowBlur=10;c.shadowOffsetY=5;
-  c.font='bold 34px system-ui, "PingFang SC", "Microsoft YaHei", sans-serif';
-  const w=c.measureText(voice).width/2+20;
-  c.beginPath();c.moveTo(0,-34);c.lineTo(w-32,-34);c.arc(w-32,0,34,-pi/2,pi/2);
-  c.lineTo(-w+50,34);c.quadraticCurveTo(-w+44,43,-w+15,51);c.quadraticCurveTo(-w+22,42,-w+22,32);
-  c.arc(-w+32,0,34,pi*.59,pi*1.5);c.closePath();c.fill();
-  c.shadowBlur=0;c.shadowOffsetY=0;c.fillStyle='#743f31';c.textAlign='center';c.textBaseline='middle';
-  c.fillText(voice,0,1);c.restore()
- }
+ celebration(c,t);
 }
 let seen=true,prev=0,frame=0,stopped=false;
 function draw(){
@@ -1601,7 +1661,7 @@ function loop(now){
  frame=requestAnimationFrame(loop);
  if(!seen||document.hidden||game.hidden||document.querySelector('dialog[open]')){prev=now;return}
  const dt=Math.min((now-prev)*.001,.09);
- if(dt<(seq||sparks.length?1/62:1/33))return;
+ if(dt<(state.until||sparks.length?1/62:1/33))return;
  clock+=dt;prev=now;update(dt);draw()
 }
 function sleep(){cancelAnimationFrame(frame);stopped=true}
