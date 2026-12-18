@@ -1,4 +1,5 @@
 import {showDialog} from './castle-dialogs.js?v=castle-38-player-footer';
+import {mountFilm} from './castle-film.js?v=castle-40-film';
 import {isRecentUpload, formatLibraryTimestamp, RECENT_UPLOAD_MS} from './castle-time.js?v=castle-19';
 
 (() => {
@@ -9,6 +10,7 @@ import {isRecentUpload, formatLibraryTimestamp, RECENT_UPLOAD_MS} from './castle
   document.addEventListener('keydown',e=>{if(['Tab','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key))document.documentElement.dataset.inputMethod='keyboard';},{capture:true});
   const $ = id => document.getElementById(id), tracks = window.CASTLE_LIBRARY || [];
   const audio = $('audio'), player = $('player-sheet'), reader = $('player-reader');
+  let film;
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const storageKey = 'little-castle-player-v1', themeKey = 'little-castle-theme';
   const sharedStoryId = document.querySelector('meta[name="castle-shared-story"]')?.content;
@@ -106,6 +108,10 @@ import {isRecentUpload, formatLibraryTimestamp, RECENT_UPLOAD_MS} from './castle
   function updateFollow() {$('reader-follow').textContent=following?'跟随播放':'回到当前';$('reader-follow').setAttribute('aria-pressed',String(following));}
   function setReading(next) {reading=next;following=next==='immersive';player.dataset.reading=next;document.querySelectorAll('button[data-reading]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.reading===next)));updateFollow();requestAnimationFrame(()=>refreshReader(playbackPosition(),true));persist();}
   function updateCurrent() {
+    if (!film && current.id==='susu-petal-earrings') {
+      film=mountFilm({player,audio,reader,position:playbackPosition,duration,seekTo,play,togglePlay,refreshReader,setReading,notify});
+    }
+    film?.setTrack(current);
     renderReader();for(const id of ['mini-title','player-title'])titleFor(id);
     const mark=String(current.sequence).padStart(2,'0');$('mini-cover').innerHTML=current.category==='letter'?icon('letter'):mark;$('player-mark').innerHTML=current.category==='letter'?icon('letter'):mark;
     $('player-category').textContent=current.category==='letter'?'letter 💌合集':'故事合集 · '+mark;$('player-date').textContent=date(current);
@@ -113,7 +119,9 @@ import {isRecentUpload, formatLibraryTimestamp, RECENT_UPLOAD_MS} from './castle
     updateProgress();updateRows();updateQueue();
   }
   function updateProgress() {
-    if(!current)return;const t=playbackPosition(),total=duration(),progress=total?t/total*100:0;
+    if(!current||film?.isDragging())return;
+    const t=playbackPosition(),total=duration(),progress=total?t/total*100:0;
+    film?.move(t);
     for(const p of ['desktop','player']){const seek=$(p+'-seek');seek.max=total;seek.value=t;seek.style.setProperty('--progress',progress+'%');seek.setAttribute('aria-valuetext',format(t)+'，共 '+format(Math.round(total)));}
     for(const p of ['now','player']){$(p+'-elapsed').textContent=format(t);$(p+'-duration').textContent=format(Math.round(total));}
     $('mini-detail').textContent=(current.category==='letter'?'letter':'故事')+' '+String(current.sequence).padStart(2,'0')+' · '+(audio.paused?'继续听':'正在播放');$('mini-progress').style.width=progress+'%';refreshReader(t);
@@ -132,13 +140,14 @@ import {isRecentUpload, formatLibraryTimestamp, RECENT_UPLOAD_MS} from './castle
   }
   function seekTo(t) {
     position=Math.max(0,Math.min(duration(),Number(t)||0));if(ready()){pendingSeek=null;audio.currentTime=position;}else pendingSeek=position;
-    updateProgress();refreshReader(position,true);persist();
+    updateProgress();refreshReader(position,true);film?.sync();persist();
   }
   async function play() {
     const requested=current.id;$('toast').hidden=true;
     if(audio.error){position=playbackPosition();pendingSeek=position;audio.load();}else if(audio.ended)seekTo(0);
     if (volume !== 1 || volumeGain) enableWebVolume();
-    try{await audio.play();}catch(e){if(e.name!=='AbortError'&&requested===current.id)notify('音频暂时无法播放，请再点一次播放。');}
+    film?.prime();
+    try{await audio.play();}catch(e){film?.sync();if(e.name!=='AbortError'&&requested===current.id)notify('音频暂时无法播放，请再点一次播放。');}
   }
   function togglePlay() {if(audio.paused)play();else audio.pause();}
   function updateQueue() {
