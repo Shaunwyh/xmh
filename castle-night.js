@@ -1054,36 +1054,22 @@ const field=q=>letter.querySelector(q);
 const note=field('textarea'),receipt=field('.wish-preview'),closeNote=field('.wish-close'),options=field('.wish-options');
 const warn=field('.wish-status'),backNote=field('.wish-back'),sendNote=field('.wish-confirm'),historyList=field('.wish-list');
 let reviewing=false,pending=false,draftKey='',previousDraft='',selection=-1,library=false,lastButton=null;
-// Each design hints at the surprise. The visible postcard is also the entire message sent.
-const cards=[
- ['睡前十分钟','卸下王冠，给脸颊一个晚安。','喜欢怎样的晚安？',['水润一点','轻盈一点','柔软一点'],'#343361','#9c80b9',
-  '<path fill="#ffe2a0" d="M95 11a25 25 0 1 0 19 35 23 23 0 0 1-19-35Z"/><path fill="#d8b1dc" d="M-4 84v-9q4-20 27-12 10-31 34-14 24-4 29 23 19-9 29 0 7-31 29-18 11-30 37-6v39Z"/><path fill="#f8dfeb" d="M0 86v-9q31-4 36-12 15-9 27 10 15-11 35 3 21-2 24-9 23-12 32 4 8-17 28-14v27Z"/>'],
- ['花园来信','一阵风吹来，裙摆上沾了一点香。','想留住哪一缕？',['白花','柑橘','茶香','雪松'],'#8d415a','#fad1a7',
-  '<path fill="#577e69" d="M-2 85Q29 30 66 72 110 46 145 66 169 43 182 55V86Z"/>'+
-  [18,44,88,127,156].map((x,i)=>'<g transform="translate('+x+' '+[54,36,53,31,57][i]+') rotate('+(i*11-19)+')"><path d="M0 0v51" stroke="#325949" stroke-width="2"/><path fill="#86a477" d="M0 32Q-19 32-19 15Q-3 18 0 32M0 24Q17 23 16 9Q3 12 0 24"/>'+Array.from({length:6},(_,j)=>'<ellipse cy="-9" rx="7" ry="11" transform="rotate('+j*60+')" fill="'+(i%2?'#ffdfca':'#f6797d')+'"/>').join('')+'<circle r="5.6" fill="#f2ba4e"/></g>').join('')],
- ['耳边的初雪','轻轻一转头，耳边的星星也跟着晃。','想戴上哪一种光？',['珍珠白','月光银','淡金色'],'#2a416b','#88adce',
-  [55,122].map((x,i)=>'<g transform="translate('+x+' '+(i?12:0)+')"><path d="M0 -15V30" stroke="#ffd38e" stroke-width="1.4"/><path d="M0 13L5 27 19 32 5 37 0 51 -5 37 -19 32 -5 27Z" fill="#ffdc8c"/><circle cy="32" r="5" fill="#fff9dc"/><circle cy="56" r="4" fill="#fff6d2"/></g>').join('')+
-  '<path fill="#f7f4ff" d="M0 62Q66 85 96 74T180 65V88H0Z"/>'],
- ['冬日拥抱','城堡外起风了，替我把你裹暖一点。','拥抱是什么颜色？',['奶白','驼色','酒红','炭灰'],'#235156','#7fa99e',
-  '<path fill="#e2f3e8" d="M0 67q27-8 68-6t113-14v38H0Z"/>'+[14,41,134,162].map((x,i)=>'<path transform="translate('+x+' '+(i%2?13:0)+')" fill="#1b514e" d="M0 9L-12 29H-7L-18 46H-10L-20 64H20L10 46H18L7 29H12Z"/>').join('')+
-  '<g fill="#fff9e4"><circle cx="91" cy="60" r="22"/><circle cx="91" cy="30" r="16"/></g><circle cx="85" cy="28" r="1.8" fill="#25223b"/><circle cx="97" cy="28" r="1.8" fill="#25223b"/><path fill="#e77843" d="M91 32h12l-12 4Z"/><path stroke="#c7444c" d="M76 41q14 7 30 0m-5 1q0 22 24 20" fill="none" stroke-width="8"/>'],
- ['沿途的笑声','把风和笑声都录下来，以后还能重播。','最想留下哪一幕？',['山间骑行','海边踏浪','日常小事'],'#286686','#ffc98f',
-  '<circle cx="119" cy="36" r="19" fill="#ffde88"/><path fill="#577b87" d="m0 56 44-32 35 30 17-14 36 19 34-33 19 15v47H0Z"/><path fill="#d9e9e1" d="m23 39 21-15 21 18-21-9-9 6Z"/><path fill="#175e65" d="M0 40q52 43 180 14v34H0Z"/><path fill="#ffdc93" d="M96 59Q50 69 87 75L100 86H64q-35-17 32-27"/><path d="M17 30V14h17M146 14h17v16M17 56v15h17m112 0h17V56" fill="none" stroke="#fff3d4" stroke-width="2.4"/>'],
- ['小小主场','把 23 号的高光时刻，放在书桌上。','最喜欢哪一幕？',['战斧劈扣','招牌撒粉','捧起奖杯'],'#412b65','#945880',
-  '<path fill="#f8bd51" stroke="#ffdf99" stroke-width="2" d="M54 24l19-11q16 17 31 0l20 11-11 17-6-4v38H71V37l-6 4Z"/><text x="89" y="56" fill="#573674" font-size="28" font-weight="900" text-anchor="middle" font-family="Georgia,serif">23</text><g stroke="#6b4039" stroke-width="1.6"><circle cx="124" cy="60" r="16" fill="#dc733e"/><path d="M108 60h32M124 44v32m-10-28q15 11 0 24m20-24q-15 11 0 24" fill="none"/></g>'],
- ['晴天兜风','阳光太晃眼，给眼睛留一小片阴凉。','透过什么形状看风景？',['圆圆的','方方的','猫眼形'],'#e67358','#ffdd9c',
-  '<circle cx="87" cy="50" r="32" fill="#ffeaad"/><path fill="#397688" d="M0 55h180v35H0Z"/><path stroke="#ffe28d" stroke-width="2.6" d="M60 58h55m-45 6h32m-39 7h45M76 79h20"/><g fill="#253f52"><path d="M0 84V45l61 39zm180 0V51l-45 33Z"/><path d="M25 76Q33 44 40 34Q17 40 11 49Q15 31 36 30Q20 23 10 27Q23 14 42 27Q47 8 68 14Q57 15 51 27Q69 23 77 40Q57 31 50 34Q58 44 53 57Q51 46 44 38Q36 52 34 76Z"/></g>'],
- ['自己写一张','还有什么想藏进这张心愿笺？','',[],'#793e4a','#e3a27d',
-  '<g transform="rotate(-8 90 44)"><rect x="53" y="19" width="74" height="48" rx="4" fill="#ffedce"/><path d="m53 66 37-28 37 28" fill="#f3c89e"/><path d="M53 20l37 29 37-29" fill="#fff9df" stroke="#dba975"/><circle cx="90" cy="47" r="9" fill="#bf4d53"/><path d="M90 53q-13-10 0-9 13-1 0 9" fill="#ffe6a7"/></g>']
+// Original illustrations from the Christmas tree. The artwork stays separate from the game bundle.
+const giftImages=['star-ship','perfume','snow-scarf','pearl','sunglasses','lakers'].map(key=>'assets/night/surprise-'+key+'.webp?v=1');
+const gifts=[
+ {name:'护肤礼盒',line:'这一盒，留给每天睡前的十分钟。',ask:'平时喜欢哪个品牌？',options:['海蓝之谜','兰蔻','资生堂','SK-II']},
+ {name:'香水礼盒',line:'想让你喜欢的味道，陪你走过这个冬天。',ask:'喜欢哪种香气？',options:['花香','木质香','果香','茶香']},
+ {name:'围巾',line:'风大的时候，替我把你裹暖一点。',ask:'喜欢什么颜色？',options:['炭灰','奶白','驼色','酒红']},
+ {name:'耳坠',line:'想把星光和第一场雪，悄悄挂在你耳边。',ask:'喜欢哪个品牌？',options:['香奈儿','迪奥','LV','Miu Miu']},
+ {name:'墨镜',line:'冬天也有好阳光，戴上它去兜风吧。',ask:'喜欢什么镜框？',options:['方框','圆框','飞行员','猫眼']},
+ {name:'詹姆斯手办',line:'想把湖人 23 号的主场，搬到你的书桌上。'}
 ];
-const assortments=[[0,1,6,7],[2,3,0,7],[4,5,6,7]];
-function postcard(id,large=false){
- const [title,,,,from,to,shape]=cards[id],ref='castle-card-'+id+(large?'-big':'');
- const lights=Array.from({length:18},(_,j)=>{
-  const x=(17+j*57)%173+3,y=(11+j*j*9)%57+4;
-  return j%4?'<circle cx="'+x+'" cy="'+y+'" r=".95"/>':'<path transform="translate('+x+' '+y+')" d="M0-4 1-1 4 0 1 1 0 4-1 1-4 0-1-1Z"/>'
- }).join('');
- return '<svg aria-hidden="true" viewBox="0 0 180 84" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="'+ref+'" x2="0%" y2="100%"><stop stop-color="'+from+'"/><stop offset="1" stop-color="'+to+'"/></linearGradient></defs><rect width="180" height="84" fill="url(#'+ref+')"/><g fill="#ffe7b0">'+lights+'</g>'+shape+'</svg>'
+const writeOwn=gifts.length;
+const giftOrder=[[0,1,2,3,4,5],[2,3,0,1,4,5],[4,5,0,1,2,3]];
+function picture(id){
+ const frame=document.createElement('div');frame.className='wish-picture';frame.dataset.gift=id;
+ const image=document.createElement('img');image.src=giftImages[id];image.alt='';image.draggable=false;
+ frame.append(image);return frame
 }
 
 
@@ -1107,17 +1093,17 @@ const prompts=document.createElement('div');prompts.className='wish-prompts';pan
 let preference='',manuscripts={};
 function previewText(){
  const extra=note.value.trim();
- if(selection===7)return extra;
+ if(selection===writeOwn)return extra;
  if(selection<0)return '';
- return '「'+chapters[chapter][0]+'」\n'+cards[selection][0]+(preference?' · '+preference:'')+(extra?'\n'+extra:'')
+ return '「'+chapters[chapter][0]+'」\n'+gifts[selection].name+(preference?' · '+preference:'')+(extra?'\n'+extra:'')
 }
 function present(view){
  reviewing=view==='review';warn.textContent='';
- const history=view==='history',pick=view==='pick',edit=view==='edit',custom=selection===7;
+ const history=view==='history',pick=view==='pick',edit=view==='edit',custom=selection===writeOwn;
  field('header span').textContent='✦　'+(history?'迷湖公主的城堡':chapters[chapter][0]);
- field('h3').textContent=history?'我的心愿':pick?'挑一张喜欢的小画':reviewing?'迷湖公主的心愿笺':cards[selection][0];
+ field('h3').textContent=history?'我的心愿':pick?'最喜欢哪一份礼物？':reviewing?'迷湖公主的心愿笺':custom?'自己写一张':gifts[selection].name;
  historyList.hidden=!history;options.hidden=!pick;
- panel.hidden=history||pick;prompts.hidden=!edit||custom;
+ panel.hidden=history||pick||custom;prompts.hidden=!edit||custom;
  receipt.hidden=!reviewing;receipt.textContent=reviewing?previewText():'';
  field('.wish-write').hidden=!edit;
  field('label').textContent=custom?'写下心愿':'再添一句（选填）';
@@ -1125,18 +1111,20 @@ function present(view){
  field('.wish-privacy').textContent=history?'这里只显示在这个浏览器里寄出的心愿。':'只寄给讲故事的我，本机也会留一份。';
  field('.wish-privacy').hidden=!history&&!reviewing;
  field('.wish-actions').hidden=history||pick;
- backNote.textContent=reviewing?'再改一下':'换一张';
+ backNote.textContent=reviewing?'再改一下':'重新挑选';
  sendNote.textContent=reviewing?'确认寄出':'看看心愿笺';
  field('output').textContent=note.value.length+' / 120';
  if(!panel.hidden){
-  const card=cards[selection];
-  art.innerHTML=postcard(selection,true);
+  const gift=gifts[selection];
+  art.replaceChildren(picture(selection));
   prompts.replaceChildren();
   if(edit&&!custom){
-   const line=document.createElement('p');line.textContent=card[1];prompts.append(line);
-   const prompt=document.createElement('strong');prompt.textContent=card[2];prompts.append(prompt);
+   const line=document.createElement('p');line.textContent=gift.line;prompts.append(line);
+  }
+  if(edit&&gift.options){
+   const prompt=document.createElement('strong');prompt.textContent=gift.ask;prompts.append(prompt);
    const choices=document.createElement('div');choices.className='wish-swatches';
-   card[3].forEach(str=>{
+   gift.options.forEach(str=>{
     const btn=document.createElement('button');btn.type='button';btn.textContent=str;
     btn.setAttribute('aria-pressed',String(preference===str));
     btn.onclick=()=>{
@@ -1167,13 +1155,18 @@ function revealLetter(){
 function writeWish(){
  if(!state.ready||letter.open)return;
  library=false;options.replaceChildren();
- for(const id of assortments[chapter]){
+ for(const id of [...giftOrder[chapter],writeOwn]){
   const el=document.createElement('button');el.type='button';
-  el.innerHTML=postcard(id)+'<span>'+cards[id][0]+'</span>';
+  if(id===writeOwn){
+   el.className='wish-custom';el.textContent='自己写一张心愿笺  ›'
+  }else{
+   const label=document.createElement('span');label.textContent=gifts[id].name;
+   el.className='wish-gift';el.append(picture(id),label)
+  }
   el.onclick=()=>{
    selection=id;preference=manuscripts[id]?.preference||'';note.value=manuscripts[id]?.text||'';
    present('edit');
-   if(id===7)note.focus()
+   if(id===writeOwn)note.focus()
   };
   options.append(el)
  }

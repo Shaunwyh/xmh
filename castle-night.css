@@ -238,13 +238,22 @@
 #night-picker .night-grid .night-bonus{grid-area:1/2;position:static;align-self:end;margin:0 0 7px 13px;font-size:11px}
 #night-picker .night-grid em{left:6px;right:auto;top:6px}
 #night-picker .night-grid em:empty{display:none}
-#night-letter .wish-options{gap:13px 12px;margin:7px 1px 4px}
-#night-letter .wish-options button{overflow:hidden;min-width:0;display:flex;flex-direction:column;gap:0;align-items:stretch;border:4px solid #fffaf0;border-radius:13px;background:#fffaf0;box-shadow:0 2px 1px #aa795d38,0 4px 14px #aa795d25;color:#573125;transform:rotate(-1.65deg)}
-#night-letter .wish-options button:nth-child(2),#night-letter .wish-options button:nth-child(3){transform:rotate(1.5deg)}
-#night-letter .wish-options button:active{transform:translateY(2px) scale(.97)}
-#night-letter .wish-options svg,#night-letter .wish-scene svg{display:block;stroke:none;fill:initial;width:100%;height:auto;aspect-ratio:180/84;border-radius:8px}
-#night-letter .wish-options span{padding:9px 0 6px;font:600 clamp(14px,4vw,17px)/1.28 'Songti SC',serif;letter-spacing:.06em}
-#night-letter .wish-scene svg{max-height:clamp(92px,calc(var(--avail,100vh) * .205),171px);border-radius:14px}
+#night-letter .wish-options{gap:12px;margin:2px 0 -8px}
+#night-letter .wish-options .wish-gift{overflow:hidden;min-width:0;display:flex;flex-direction:column;gap:0;align-items:stretch;border:4px solid #fffbf1;border-radius:14px;background:#fffbf1;box-shadow:0 2px 1px #aa795d36,0 5px 14px #aa795d25;color:#573125}
+#night-letter .wish-gift:active{transform:translateY(2px) scale(.97)}
+#night-letter .wish-picture{--tint:#d7e5e8;position:relative;isolation:isolate;display:grid;place-items:center;height:clamp(70px,calc(var(--avail,100vh) * .149),114px);border-radius:10px;background:radial-gradient(ellipse,#fff5d8 0%,var(--tint) 98%)}
+#night-letter .wish-picture[data-gift="1"]{--tint:#f1c6ba}
+#night-letter .wish-picture[data-gift="2"]{--tint:#d4e1d1}
+#night-letter .wish-picture[data-gift="3"]{--tint:#e2d6ef}
+#night-letter .wish-picture[data-gift="4"]{--tint:#f7d4a7}
+#night-letter .wish-picture[data-gift="5"]{--tint:#e9d1b9}
+#night-letter .wish-picture:before,#night-letter .wish-picture:after{content:'✦';position:absolute;top:9%;left:8%;color:#fffefa;font:22px/1.2 Georgia,serif;text-shadow:0 1px 4px #db9a51}
+#night-letter .wish-picture:after{left:auto;top:auto;right:9%;bottom:13%;font-size:16px}
+#night-letter .wish-picture img{position:absolute;object-fit:contain;width:80%;height:88%;border:0;filter:drop-shadow(0 3px 2px #61351d30)}
+#night-letter .wish-picture[data-gift="5"] img{width:auto;max-width:76%;border-radius:8px}
+#night-letter .wish-options .wish-custom{grid-column:1/-1;min-height:44px;border:0;background:none;font-size:14px;letter-spacing:.05em;color:#7f3e32;text-decoration:underline;text-underline-offset:4px}
+#night-letter .wish-options span{padding:7px 0 4px;font:600 clamp(14px,4vw,17px)/1.28 'Songti SC',serif;letter-spacing:.05em}
+#night-letter .wish-scene .wish-picture{height:clamp(90px,calc(var(--avail,100vh) * .226),192px);border-radius:14px}
 #night-letter .wish-detail{margin:0 0 15px}
 #night-letter .wish-prompts p{font:500 clamp(14px,4vw,16px)/1.55 'Songti SC',serif;color:#794131;margin:12px 0 15px}
 #night-letter .wish-prompts strong{font-size:14px;font-weight:530}
@@ -252,12 +261,16 @@
 #night-letter .wish-swatches button{flex:1;padding:0 1px;font-size:clamp(13px,3.83vw,16px);border-radius:15px;border:1px solid #d3b082;background:#fff7e7;color:#643727}
 #night-letter .wish-swatches [aria-pressed=true]{color:#fff6da;background:#893d50;border-color:#893d50;box-shadow:inset 0 0 0 3px #ffffff2b}
 #night-letter .wish-preview{white-space:pre-wrap;font-size:17px}
-#night-letter .wish-scene{animation:postcard-enter .33s ease-out}
-@keyframes postcard-enter{from{transform:translateY(8px) rotate(-2deg);opacity:.56}}
+#night-letter .wish-scene{animation:gift-enter .25s ease-out}
+@keyframes gift-enter{from{transform:translateY(6px);opacity:.64}}
 @media(prefers-reduced-motion:reduce){#night-letter .wish-scene{animation:none}}
 @media(max-height:600px){
  #night-letter form{padding:5px 14px 12px}#night-letter h3{margin:0 0 8px;font-size:19px}#night-letter .wish-prompts p{margin:6px 0 7px}
- #night-letter .wish-scene svg{max-height:80px}#night-letter .wish-detail{margin-bottom:6px}#night-letter textarea{height:63px;padding-top:6px}#night-letter .wish-write{margin-bottom:8px}
+ #night-letter .wish-scene .wish-picture{max-height:87px}#night-letter .wish-detail{margin-bottom:6px}#night-letter textarea{height:63px;padding-top:6px}#night-letter .wish-write{margin-bottom:8px}
+ #night-letter .wish-options{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+ #night-letter .wish-options .wish-gift{border-width:3px}
+ #night-letter .wish-options .wish-picture{height:clamp(58px,16svh,84px)}
+ #night-letter .wish-options span{font-size:13px;letter-spacing:0}
  #night-letter .wish-swatches{margin:2px 0 5px}#night-letter .wish-privacy{margin:9px 0}
 }
 @media(orientation:landscape) and (max-height:510px){
