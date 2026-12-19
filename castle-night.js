@@ -6,69 +6,30 @@ const crown=icon('M3 6l4.5 4L12 3l4.5 7L21 6l-2 12H5zM6 21h12');
 const chapters=[
  ['城堡下午茶','亲手烤一块夹心蛋糕'],['城堡圣诞夜','把小松果变成圣诞树'],['跨年零点钟','敲响新年的第一声钟']
 ];
-const readingOrder=[0,1,2];
 const receiptIds=['tea','christmas','midnight'];
 const giftIcon=icon('M3 9h18v4H3zM5 13v8h14v-8M12 9v12M12 9C2 9 5 1 9 4l3 5c10 0 7-8 3-5z');
 const heartIcon=icon('M12 21 3 12C-3 4 7 0 12 7 17 0 27 4 21 12Z');
 const badge=()=>giftIcon+'藏有礼物';
 const covers=chapters.map((_,i)=>'assets/night/chapter-'+(i+1)+'.webp?v=9');
 const slots=document.getElementById('castle-adventure');
-const chapterKey='castle-palace-stories-v3';
-let chapter=0,finished=new Set();
-try{
- const saved=JSON.parse(localStorage.getItem(chapterKey)||'{}');
- if(Number.isInteger(saved.last)&&chapters[saved.last])chapter=saved.last;
- if(Array.isArray(saved.done))finished=new Set(saved.done.filter(i=>Number.isInteger(i)&&chapters[i]));
-
-}catch{}
-function remember(){
- try{localStorage.setItem(chapterKey,JSON.stringify({last:chapter,done:[...finished]}))}catch{}
+// One story at a time. These are one-off releases at midnight in China.
+const releaseDates=[
+ Date.parse('2026-12-24T00:00:00+08:00'),
+ Date.parse('2026-12-31T00:00:00+08:00')
+];
+function storyAt(now){
+ return now<releaseDates[0]?0:now<releaseDates[1]?1:2
 }
-const count=i=>String(i).padStart(2,'0');
-const picker=document.createElement('dialog');
-picker.id='night-picker';picker.setAttribute('aria-labelledby','chapter-heading');
-picker.innerHTML='<header><div><strong id="chapter-heading">挑个故事</strong><span></span></div><button type="button" aria-label="关闭故事选择">'+icon('M6 6l12 12M18 6L6 18')+'</button></header><div class="night-grid"></div>';
-const grid=picker.querySelector('.night-grid');
-const closePicker=picker.querySelector('header button');
-document.body.append(picker);
-function makePicker(){
- grid.innerHTML=readingOrder.map(i=>{const [title,desc]=chapters[i];return '<button type="button" data-chapter="'+i+'"><img alt="" src="'+covers[i]+'"><span>'+title+'</span><small>'+desc+'</small><em></em>'+(badge(i)?'<strong class="night-bonus">'+badge(i)+'</strong>':'')+'</button>'}
- ).join('')
-}
-function openPicker(){
- if(!grid.children.length)makePicker();
- picker.querySelector('header span').textContent='已玩完 '+finished.size+' / '+chapters.length+' 个';
- [...grid.children].forEach(el=>{const i=Number(el.dataset.chapter);
-   el.setAttribute('aria-current',String(chapter===i));
-   el.classList.toggle('complete',finished.has(i));
-   el.querySelector('em').textContent=chapter===i?'当前':finished.has(i)?'已完成':''
- });
- picker.showModal();
- document.documentElement.classList.add('night-selecting');
- grid.children[readingOrder.indexOf(chapter)].focus({preventScroll:true});
- const el=grid.children[readingOrder.indexOf(chapter)];
- grid.scrollTop=el.offsetTop-(grid.clientHeight-el.clientHeight)/2
-}
-closePicker.onclick=()=>picker.close();
-picker.addEventListener('close',()=>{
- document.documentElement.classList.remove('night-selecting');
- $('choose').focus({preventScroll:true})
-});
-picker.addEventListener('click',e=>{
- if(e.target===picker){
-  const b=picker.getBoundingClientRect();
-  if(e.clientY<b.top||e.clientY>b.bottom||e.clientX<b.left||e.clientX>b.right)picker.close()
- }
-});
-
+let chapter=storyAt(Date.now());
 
 game.className='night-game';
 
 game.innerHTML=`<div class="night-inner"><div class="night-art">
 <canvas class="night-sky" aria-hidden="true"></canvas><canvas class="night-stage" tabindex="0" role="button" aria-describedby="night-task" aria-label="城堡故事，回车或空格完成当前互动"></canvas><canvas class="night-overlay" aria-hidden="true"></canvas>
 <header class="night-top"><span class="night-label">${crown}迷湖公主</span><button class="night-history" type="button" aria-controls="night-letter" aria-haspopup="dialog"><span>${heartIcon}我的心愿</span></button>
-<button type="button" class="night-choose" aria-haspopup="dialog" aria-controls="night-picker"><span>${icon('M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z')}换个故事${icon('M6 9l6 6 6-6')}</span></button></header>
-<nav class="night-nav" aria-label="城堡故事"><button class="night-prev" aria-label="上一个故事" type="button">${icon('M15 5l-7 7 7 7')}</button><h2 class="night-title"></h2><button type="button" class="night-next" aria-label="下一个故事">${icon('M9 5l7 7-7 7')}</button></nav><div class="night-surprise"></div></div>
+</header>
+<div class="night-heading"><h2 class="night-title"></h2></div>
+<div class="night-surprise"></div></div>
 <footer class="night-bottom">
 <div id="night-task" class="night-instruction" aria-live="polite" aria-atomic="true"><span></span><small></small></div>
 <div class="night-row">
@@ -892,7 +853,7 @@ function resize(){
 }
 function project(v){const n=v.clone().project(cam);return {x:500*(1+n.x),y:510*(1-n.y)}}
 const at=o=>project(o.getWorldPosition(point));
-const shell=$('row'),navButton=$('choose');
+const shell=$('row');
 let state,melodyContext=null;
 // The progress bar counts actions. The gift is unlocked by the ending, never by a timer alone.
 const stories=[
@@ -933,10 +894,9 @@ const stories=[
   ['新年快乐！点一点夜空。','左边|正中|右边',1.82,'sky']
  ]
 ];
-function switchChapter(to){
- forgetNote();chapter=to;
+function startStory(){
+ forgetNote();chapter=storyAt(Date.now());
  state={score:0,won:false,last:-12,until:0,starts:[],picks:[],flares:[],start:clock,plan:stories[chapter]};
- navButton.setAttribute('aria-label','换个故事，当前是'+chapters[chapter][0]);
  $('surprise').innerHTML=badge();
  $('title').textContent=chapters[chapter][0];
  game.dataset.chapter=chapter+1;game.setAttribute('aria-label','迷湖公主，'+chapters[chapter][0]);
@@ -945,17 +905,19 @@ function switchChapter(to){
  bar.setAttribute('aria-label','故事进度');bar.setAttribute('aria-valuemax',state.plan.length);
  bar.innerHTML='<i></i>'.repeat(state.plan.length);
  sparks.length=0;shake=wave=pulse=echo=twinkle=-15;
- dressScene();describe();remember();draw()
+ dressScene();describe();draw()
 }
-const relative=d=>switchChapter((chapter+d+chapters.length)%chapters.length);
-$('prev').onclick=()=>relative(-1);
-$('next').onclick=()=>relative(1);
-navButton.onclick=openPicker;
-grid.onclick=e=>{
- const b=e.target.closest('button');if(!b)return;
- picker.close();const n=Number(b.dataset.chapter);
- if(n!==chapter)switchChapter(n)
-};
+// An open game keeps its own ending and gift receipt across midnight.
+let releaseTimer;
+function refreshSeason(event){
+ clearTimeout(releaseTimer);
+ if(document.hidden)return;
+ const now=Date.now(),today=storyAt(now);
+ const idle=state.score===0||(state.won&&event?.type!=='close');
+ if(chapter!==today&&!letter.open&&!pending&&idle)startStory();
+ const next=releaseDates[today];
+ if(next!==undefined)releaseTimer=setTimeout(refreshSeason,Math.min(next-now,86400000))
+}
 function setButtons(msg,titles,style=''){
  const focus=shell.contains(document.activeElement),index=[...shell.children].indexOf(document.activeElement);
  $('instruction span').textContent=msg;
@@ -972,13 +934,13 @@ function setButtons(msg,titles,style=''){
 }
 function finish(text){
  state.ready=false;state.won=true;game.classList.add('won');echo=pulse=clock;
- setButtons(text,['再玩一次','换个故事'],'finish')
+ setButtons(text,['再玩一次','查看心愿'],'finish')
 }
 function describe(){
  const s=state,n=s.score;
  if(n===s.plan.length){
-  s.ready=true;finished.add(chapter);remember();
-  setButtons(['吃完啦！碟底藏着一张礼物卡。','圣诞快乐！树下有份礼物。','元旦快乐！烟花变成了新年礼物。'][chapter],['拆开礼物','换个故事'],'prize');
+  s.ready=true;
+  setButtons(['吃完啦！碟底藏着一张礼物卡。','圣诞快乐！树下有份礼物。','元旦快乐！烟花变成了新年礼物。'][chapter],['拆开礼物','再玩一次'],'prize');
   return
  }
  let [line,options,,kind]=s.plan[n];
@@ -988,11 +950,13 @@ function describe(){
 }
 function playChapter(i,point){
  const s=state,n=s.score;
- if(letter.open||picker.open)return;
+ if(letter.open)return;
  if(s.until){if(point)sprinkle(point);return}
  if(s.ready||s.won){
   if(point&&chapter===2){launch(s.picks[3],clamp(point.x,148,852),clamp(point.y,308,564),0);return}
-  if(i===1)openPicker();else if(s.ready)writeWish();else switchChapter(chapter);
+  if(s.ready&&i!==1)writeWish();
+  else if(s.won&&i===1)$('history').click();
+  else startStory();
   return
  }
  const len=shell.children.length;
@@ -1197,7 +1161,7 @@ function renderHistory(){
   card.append(head,text,remove);historyList.append(card)
  });
  const go=document.createElement('button');go.type='button';go.className='wish-go';
- go.textContent='去挑个故事  ›';go.onclick=()=>{letter.addEventListener('close',openPicker,{once:true});letter.close()};
+ go.textContent='回到故事';go.onclick=()=>letter.close();
  historyList.append(go)
 }
 $('history').onclick=()=>{library=true;renderHistory();revealLetter()};
@@ -1565,10 +1529,14 @@ function loop(now){
 function sleep(){cancelAnimationFrame(frame);stopped=true}
 const sizing=new ResizeObserver(()=>{resize();if(seen&&!game.hidden)draw()});sizing.observe(canvas);
 const visibility=new IntersectionObserver(([e])=>{seen=e.isIntersecting});visibility.observe(game);
-window.addEventListener('pagehide',e=>{if(e.persisted)return;sleep();visibility.disconnect();sizing.disconnect();renderer.dispose();
+window.addEventListener('pagehide',e=>{clearTimeout(releaseTimer);if(e.persisted)return;sleep();visibility.disconnect();sizing.disconnect();renderer.dispose();
  scene.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){o.material.map?.dispose();o.material.dispose()}})
 });
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();useStill()});
-resize();switchChapter(chapter);frame=requestAnimationFrame(loop);
+resize();startStory();refreshSeason();
+window.addEventListener('pageshow',refreshSeason);
+document.addEventListener('visibilitychange',refreshSeason);
+letter.addEventListener('close',refreshSeason);
+frame=requestAnimationFrame(loop);
 }
 init();
