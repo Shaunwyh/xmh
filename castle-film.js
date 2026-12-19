@@ -194,7 +194,34 @@ const moonlit = [
   }
 ];
 
+const dream = [
+  {"t": 0, "end": 19.041666666666668, "name": "序曲"},
+  {"t": 19.041666666666668, "end": 88.375, "name": "月下的歌声"},
+  {"t": 88.375, "end": 142.5, "name": "岩壁上的王子"},
+  {"t": 142.5, "end": 230.91666666666666, "name": "牢门外的谎言"},
+  {"t": 230.91666666666666, "end": 301.0833333333333, "name": "魔女的条件"},
+  {"t": 301.0833333333333, "end": 386.4583333333333, "name": "两个人的冒险"},
+  {"t": 386.4583333333333, "end": 443.9583333333333, "name": "书里的花"},
+  {"t": 443.9583333333333, "end": 480.4166666666667, "name": "第一次晚餐"},
+  {"t": 480.4166666666667, "end": 561.7083333333334, "name": "小屋里的山羊"},
+  {"t": 561.7083333333334, "end": 617.9583333333334, "name": "不能说的秘密"},
+  {"t": 617.9583333333334, "end": 708.5416666666666, "name": "湖边的愿望"},
+  {"t": 708.5416666666666, "end": 768.4583333333334, "name": "雾中的花田"},
+  {"t": 768.4583333333334, "end": 855.5833333333334, "name": "洞窟里的小怪物"},
+  {"t": 855.5833333333334, "end": 913.625, "name": "一望无际的花海"},
+  {"t": 913.625, "end": 1008.4583333333334, "name": "月光下的手"},
+  {"t": 1008.4583333333334, "end": 1076.7916666666667, "name": "穿过火海"},
+  {"t": 1076.7916666666667, "end": 1136.0416666666667, "name": "魔女的怒火"},
+  {"t": 1136.0416666666667, "end": 1212.875, "name": "愿望的代价"},
+  {"t": 1212.875, "end": 1249.7916666666667, "name": "我愿意"},
+  {"t": 1249.7916666666667, "end": 1296.0416666666667, "name": "记忆的光"},
+  {"t": 1296.0416666666667, "end": 1341.7916666666667, "name": "又一个月夜"},
+  {"t": 1341.7916666666667, "end": 1419.2083333333333, "name": "我又来见你了"},
+  {"t": 1419.2083333333333, "end": 1443.4166666666667, "name": "晚安，迷糊公主"}
+];
+
 const films = new Map([
+  ['good-dream', {base:'assets/dream-film/', chapters:dream, fps:24, frame:[192,82]}],
   ['susu-petal-earrings', {base:'assets/susu-film/', chapters:petals, fps:20}],
   ['moonlit-princess', {base:'assets/moonlit-film/', chapters:moonlit, fps:24}]
 ]);
@@ -235,7 +262,7 @@ export function mountFilm({player,audio,reader,position,duration,seekTo,play,tog
   const stamp=get('film-stamp'),tab=get('film-tab'),list=get('film-parts'),tip=get('film-tip'),start=get('film-start');
   const poster=tip.querySelector('canvas'),label=tip.querySelector('span');
   const rows=[], maps=new Map();
-  let overview, total, base, chapters, fps, overviewRows;
+  let overview, total, base, chapters, fps, overviewRows, frame;
   const content=player.querySelector('.player-content');
   const viewport=window.visualViewport;
   const sheets=['speed-sheet','volume-sheet','mode-sheet'].map(get);
@@ -270,7 +297,7 @@ export function mountFilm({player,audio,reader,position,duration,seekTo,play,tog
       return el.offsetHeight+parseFloat(style.marginTop)+parseFloat(style.marginBottom);
     };
     const room=content.clientHeight-outer(info)-(side?0:outer(controls)+(h<=510?84:112));
-    const width=Math.max(0,Math.floor((room-2)*30/17));
+    const width=Math.max(0,Math.floor((room-2)*frame[0]/frame[1]));
     player.style.setProperty('--film-width',width+'px');
     player.classList.toggle('film-tiny',room<62);
   }
@@ -300,7 +327,7 @@ export function mountFilm({player,audio,reader,position,duration,seekTo,play,tog
   const thumb=(c,t)=>{
     const second=Math.max(0,Math.min(Math.floor(total),Math.round(t)));
     const n=Math.floor(second/120);
-    const detail=maps.get(n);
+    const detail=maps.get(n) || (dragging?ensureMap(n):null);
     const img=detail?.naturalWidth?detail:overview;
     if(!img?.naturalWidth)return false;
     const tile=img===overview?Math.round(second/5):second%120;
@@ -354,7 +381,13 @@ export function mountFilm({player,audio,reader,position,duration,seekTo,play,tog
     base=null;
     chapters=[];
     if(!next)return;
-    ({base,chapters,fps}=next);
+    // Use the same aspect ratio during playback, scrubbing and chapter selection.
+    ({base,chapters,fps,frame=[180,102]}=next);
+    const [width,height]=frame;
+    screen.style.aspectRatio=width+' / '+height;
+    for(const canvas of [preview,poster]){
+      canvas.width=width;canvas.height=height;
+    }
     total=chapters[chapters.length-1].end;
     overview=new Image();
     overviewRows=Math.ceil((Math.round(Math.floor(total)/5)+1)/12);
@@ -363,6 +396,7 @@ export function mountFilm({player,audio,reader,position,duration,seekTo,play,tog
       const b=document.createElement('button');
       b.type='button';
       b.innerHTML='<span class="part-picture"><img alt=""><span>'+pad(i+1)+'</span></span><strong></strong><time>'+clock(t)+'</time>';
+      b.querySelector('.part-picture').style.aspectRatio=screen.style.aspectRatio;
       b.querySelector('strong').textContent=name;
       b.setAttribute('aria-label','第'+(i+1)+'章 '+name+' '+clock(t));
       b.addEventListener('click',()=>{if(!dragging){seekTo(t);play()}});

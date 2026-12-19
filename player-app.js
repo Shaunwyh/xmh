@@ -1,5 +1,5 @@
 import {showDialog} from './castle-dialogs.js?v=castle-38-player-footer';
-import {hasFilm, mountFilm} from './castle-film.js?v=castle-42-films';
+import {hasFilm, mountFilm} from './castle-film.js?v=castle-films-dream-1';
 import {isRecentUpload, formatLibraryTimestamp, RECENT_UPLOAD_MS} from './castle-time.js?v=castle-19';
 
 (() => {
