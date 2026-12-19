@@ -227,6 +227,181 @@ const films = new Map([
 ]);
 export const hasFilm = id => films.has(id);
 
+// Read the front-loaded segment index. The encoded frames are unchanged;
+// a seek needs only the fragment beginning with the preceding keyframe.
+function filmIndex(data){
+  const d=new DataView(data);
+  let i=0;
+  while(d.getUint32(i+4)!==0x73696478){
+    const size=d.getUint32(i);
+    if(size<8)throw Error('Invalid box');
+    i+=size;
+  }
+  const init=i+d.getUint32(i), scale=d.getUint32(i+16);
+  const wide=d.getUint8(i+8)===1;
+  i+=wide?32:24;
+  let byte=init+d.getUint32(i),time=0;
+  const parts=[],count=d.getUint16(i+6);
+  if(!count||!scale||byte!==init)throw Error('Unsupported index');
+  for(i+=8;parts.length<count;i+=12){
+    const size=d.getUint32(i),ticks=d.getUint32(i+4);
+    if(!size||size>=0x80000000||!ticks)throw Error('Invalid fragment');
+    parts.push({byte,t:time/scale});
+    byte+=size;time+=ticks;
+  }
+  parts.push({byte,t:time/scale});
+  return parts;
+}
+
+// The three film narrations are 192 kbps CBR MP3, 44.1 kHz, 50-byte ID3.
+// 147 complete MPEG frames per block means seeks never split a frame.
+function narrationIndex(track){
+  const parts=[];
+  for(let i=0;i*3.84<track.duration;i++)parts.push({t:i*3.84,byte:50+i*92160});
+  const frames=Math.round(track.duration*44100/1152);
+  parts.push({t:track.duration,byte:50+Math.floor(frames*1152*24000/44100)});
+  return parts;
+}
+
+// Limit reads on both sides, leaving bandwidth for whichever track is behind.
+// Browsers without MediaSource keep using the ordinary seekable MP4.
+function streamFilm(video,audio,url,position,wanted,onFallback,track=null){
+  const sound=Boolean(track),media=sound?audio:video,other=sound?video:audio;
+  const type=sound?'audio/mpeg':'video/mp4; codecs="avc1.6400'+(url.includes('susu-film')?'1e':'1f')+'"';
+  if(!window.MediaSource?.isTypeSupported(type))return null;
+  if(sound&&!['moonlit-princess','susu-petal-earrings','good-dream'].includes(track.id))return null;
+  const source=new MediaSource(),objectURL=URL.createObjectURL(source);
+  let buffer,parts,cursor=0,busy=false,closed=false,request;
+  let first=true,deadline;
+  function cancelObsolete(){
+    if(!busy||!parts||!request||ahead(media,position())>0)return;
+    const target=at(position());
+    if(cursor<parts[target].byte||cursor>=parts[target+1].byte)request.abort();
+  }
+  const events=['timeupdate','seeking','waiting','playing','canplay','progress'];
+  function close(){
+    closed=true;clearTimeout(deadline);request?.abort();
+    media.removeEventListener('seeking',cancelObsolete);
+    for(const media of [video,audio])for(const event of events)media.removeEventListener(event,pump);
+    media.removeEventListener('error',fallback);
+    URL.revokeObjectURL(objectURL);
+  }
+  function fallback(){
+    if(closed)return;
+    close();onFallback();
+  }
+  function ahead(media,t){
+    const r=media.buffered;
+    for(let i=0;i<r.length;i++)if(r.start(i)<=t+.05&&r.end(i)>t)return r.end(i)-t;
+    return 0;
+  }
+  function at(t){
+    let lo=0,hi=parts.length-1;
+    while(lo+1<hi){
+      const mid=(lo+hi)>>1;
+      if(parts[mid].t<=t)lo=mid;else hi=mid;
+    }
+    return lo;
+  }
+  function append(data){
+    return new Promise((resolve,reject)=>{
+      buffer.addEventListener('updateend',resolve,{once:true});
+      try{buffer.appendBuffer(data)}catch(error){reject(error)}
+    });
+  }
+  // Only a transport failure falls back to the native source. The sync
+  // gate still applies, so a retry cannot start narration on its own.
+  function watchdog(){
+    clearTimeout(deadline);
+    deadline=setTimeout(fallback,18000);
+  }
+  async function read(to,priority){
+    request=new AbortController();watchdog();
+    const r=await fetch(url,{headers:{Range:'bytes='+cursor+'-'+(to-1)},signal:request.signal,priority});
+    if(r.status!==206||!r.headers.get('Content-Range')?.startsWith('bytes '+cursor+'-'))
+      throw Error('Range unavailable');
+    if(sound&&Number(r.headers.get('Content-Range').split('/')[1])!==parts.at(-1).byte)
+      throw Error('Unexpected audio length');
+    const reader=r.body.getReader();
+    let head=new Uint8Array();
+    while(!closed){
+      const {value,done}=await reader.read();
+      if(closed||request.signal.aborted)return;
+      if(done)break;
+      watchdog();
+      if(!parts){
+        const joined=new Uint8Array(head.length+value.length);
+        joined.set(head);joined.set(value,head.length);head=joined;
+        if(head.length<32768)continue;
+        parts=filmIndex(head.buffer);
+        source.duration=parts.at(-1).t;
+        const start=parts[0].byte;
+        cursor=position()<2?head.length:start;
+        await append(head.subarray(0,cursor));
+      }else{
+        cursor+=value.length;
+        await append(value);
+      }
+      if(closed)return;
+      const t=position(),lead=ahead(media,t);
+      if(cursor<parts[at(t)].byte||(!lead&&cursor>=parts[at(t)+1].byte&&t>0&&t<parts.at(-1).t-.05)){
+        request.abort();return;
+      }
+    }
+    if(cursor!==to)throw Error('Short range');
+  }
+  async function pump(){
+    if(closed||busy||!buffer||buffer.updating||source.readyState==='closed')return;
+    if(parts){
+      const t=position(),lead=ahead(media,t);
+      if(!first&&(!wanted()||lead>=14))return;
+      const end=parts.at(-1);
+      if(t+lead>=end.t-.05&&cursor>=end.byte){
+        if(source.readyState==='open')source.endOfStream();
+        return;
+      }
+      const paired=!sound||!video.paused||audio.paused;
+      if(sound&&paired&&lead>1.4&&ahead(other,t)<2&&video.hasAttribute('src'))return;
+      if(paired&&lead>3&&ahead(other,t)+2<lead)return;
+    }
+    busy=true;
+    try{
+      first=false;
+      if(!parts)await read(384*1024,'high');
+      else{
+        const t=position(),lead=ahead(media,t),next=at(t+lead+.001);
+        if(cursor<parts[next].byte||cursor>=parts[next+1].byte){
+          if(source.readyState==='ended')buffer.timestampOffset=buffer.timestampOffset;
+          buffer.abort();cursor=parts[next].byte;
+          if(sound)buffer.timestampOffset=parts[next].t;
+        }
+        const until=sound?parts[next+1].byte:Math.min(parts.at(-1).byte,cursor+512*1024);
+        await read(until,lead<1.5?'high':'auto');
+      }
+    }catch(error){
+      if(!request?.signal.aborted||error.name!=='AbortError')fallback();
+    }finally{clearTimeout(deadline);request=null;busy=false}
+    if(!closed)queueMicrotask(pump);
+  }
+  source.addEventListener('sourceopen',()=>{
+    if(closed||buffer)return;
+    try{
+      buffer=source.addSourceBuffer(type);
+      if(sound){
+        parts=narrationIndex(track);
+        source.duration=track.duration;
+      }
+      buffer.addEventListener('error',fallback);
+      pump();
+    }catch{fallback()}
+  },{once:true});
+  for(const media of [video,audio])for(const event of events)media.addEventListener(event,pump);
+  media.addEventListener('seeking',cancelObsolete);
+  media.addEventListener('error',fallback);
+  media.src=objectURL;
+  return close;
+}
+
 // One video element follows the existing audio clock, including after a queue change.
 export function mountFilm({player,audio,reader,position,duration,seekTo,play,togglePlay,refreshReader,setReading,notify,updatePlay,setBuffering}) {
   const get = id=>document.getElementById(id);
@@ -345,11 +520,30 @@ export function mountFilm({player,audio,reader,position,duration,seekTo,play,tog
       video.poster=cover.src;
     }
   }
+  let closeStream,closeSound;
+  function loadSound(track,restore){
+    if(!visible())return false;
+    closeSound=streamFilm(video,audio,track.audio,position,
+      ()=>holding||!audio.paused||audio.seeking,
+      ()=>{closeSound=null;restore()},track);
+    return Boolean(closeSound);
+  }
+  function releaseSound(){
+    closeSound?.();closeSound=null;
+  }
   function preload(){
     if(video.hasAttribute('src'))return;
     showCover();
     video.muted=true;video.defaultMuted=true;video.playsInline=true;
-    video.preload='auto';video.src=base+'scene.mp4';
+    video.preload='auto';
+    const url=base+'scene.mp4?v=stream-4';
+    const native=()=>{
+      closeStream=null;
+      video.src=url;sync();
+    };
+    closeStream=streamFilm(video,audio,url,()=>dragging?.target??position(),
+      ()=>visible()&&(holding||!audio.paused||video.seeking),native);
+    if(!closeStream)video.src=url;
   }
   function preparePreview(){
     if(!overview || overview.hasAttribute('src'))return;
@@ -377,6 +571,7 @@ export function mountFilm({player,audio,reader,position,duration,seekTo,play,tog
     if(on){chapterPictures();reveal(true)} else if(active)requestAnimationFrame(()=>refreshReader(position(),true));
   }
   function useFilm(next){
+    closeStream?.();closeStream=null;
     clearTimeout(settle);
     video.pause();
     video.removeAttribute('src');
@@ -577,7 +772,7 @@ export function mountFilm({player,audio,reader,position,duration,seekTo,play,tog
     if(!monitor)start.hidden=!idle;
     if(!video.hasAttribute('src')&&idle){cover.hidden=false;return}
     preload();
-    if(video.error||audio.error){
+    if((video.error&&!closeStream)||(audio.error&&!closeSound)){
       if(!idle)fail('音画加载失败，请点播放重试。');
       return;
     }
@@ -622,9 +817,9 @@ export function mountFilm({player,audio,reader,position,duration,seekTo,play,tog
     startPair();
   }
   video.addEventListener('error',()=>{
-    if(video.error&&video.hasAttribute('src')&&visible())fail('画面加载失败，请点播放重试。');
+    if(!closeStream&&video.error&&video.hasAttribute('src')&&visible())fail('画面加载失败，请点播放重试。');
   });
-  audio.addEventListener('error',()=>{if(active&&audio.error)cancelWait()});
+  audio.addEventListener('error',()=>{if(active&&audio.error&&!closeSound)cancelWait()});
   for(const media of [audio,video]){
     for(const ev of ['waiting','seeking','seeked','loadedmetadata','loadeddata','canplay','playing','pause','stalled']){
       media.addEventListener(ev,sync);
@@ -721,5 +916,5 @@ export function mountFilm({player,audio,reader,position,duration,seekTo,play,tog
     e.preventDefault();e.stopPropagation();
   });
   screen.addEventListener('click',e=>{if(e.detail===0)togglePlay()});
-  return {setTrack,cancelWait,isWaiting:()=>holding,move(t){if(active&&!dragging)display(t)},sync,startPlayback,isDragging:()=>Boolean(dragging?.moved)};
+  return {setTrack,cancelWait,loadSound,releaseSound,ownsSound:()=>Boolean(closeSound),isWaiting:()=>holding,move(t){if(active&&!dragging)display(t)},sync,startPlayback,isDragging:()=>Boolean(dragging?.moved)};
 }

@@ -1,5 +1,5 @@
 import {showDialog} from './castle-dialogs.js?v=castle-38-player-footer';
-import {hasFilm, mountFilm} from './castle-film.js?v=sync-3';
+import {hasFilm, mountFilm} from './castle-film.js?v=stream-4';
 import {isRecentUpload, formatLibraryTimestamp, RECENT_UPLOAD_MS} from './castle-time.js?v=castle-19';
 
 (() => {
@@ -48,7 +48,7 @@ import {isRecentUpload, formatLibraryTimestamp, RECENT_UPLOAD_MS} from './castle
     if(sort==='sequence')return a.category===b.category?a.sequence-b.sequence:a.category==='letter'?-1:1;
     return (Date.parse(a.fileTimestamp)-Date.parse(b.fileTimestamp))*(sort==='newest'?-1:1) || a.id.localeCompare(b.id);
   });
-  const ready = () => !!current && audio.readyState>0 && audio.currentSrc === new URL(current.audio,document.baseURI).href;
+  const ready = () => !!current && audio.readyState>0 && (film?.ownsSound() || audio.currentSrc === new URL(current.audio,document.baseURI).href);
   const playbackPosition = () => pendingSeek !== null ? pendingSeek : ready() ? audio.currentTime : position;
   const duration = () => ready() && Number.isFinite(audio.duration) ? audio.duration : current?.duration || 0;
   function persist() {
@@ -191,7 +191,7 @@ import {isRecentUpload, formatLibraryTimestamp, RECENT_UPLOAD_MS} from './castle
   }
   function select(t,reset=false) {
     if(current?.id===t.id&&!reset)return;
-    if(current){persist();film?.cancelWait();audio.pause();audio.preload='none'}
+    if(current){persist();film?.cancelWait();film?.releaseSound();audio.pause();audio.preload='none'}
     setBuffering(false);
     if(audio.hasAttribute('src')){audio.removeAttribute('src');audio.load()}
     current=t;
@@ -205,7 +205,17 @@ import {isRecentUpload, formatLibraryTimestamp, RECENT_UPLOAD_MS} from './castle
   }
   async function play() {
     const requested=current.id;$('toast').hidden=true;
-    if(!audio.hasAttribute('src')){audio.src=current.audio;audio.playbackRate=speed}
+    if(!audio.hasAttribute('src')){
+      const restore=()=>{
+        if(current.id!==requested)return;
+        const resume=!audio.paused||film.isWaiting();
+        pendingSeek=position=audio.readyState&&pendingSeek===null?audio.currentTime:playbackPosition();
+        audio.preload='auto';audio.src=current.audio;
+        if(resume)play();
+      };
+      if(!film?.loadSound(current,restore))audio.src=current.audio;
+      audio.playbackRate=speed;
+    }
     else if(audio.error){position=playbackPosition();pendingSeek=position;audio.load();}else if(audio.ended)seekTo(0);
     if (volume !== 1 || volumeGain) enableWebVolume();
     if(film?.startPlayback())return;
@@ -280,7 +290,7 @@ import {isRecentUpload, formatLibraryTimestamp, RECENT_UPLOAD_MS} from './castle
   audio.addEventListener('loadedmetadata',() => {if(!ready())return;if(pendingSeek!==null){if(audio.currentTime!==pendingSeek)audio.currentTime=Math.min(pendingSeek,Math.max(0,audio.duration-.05));pendingSeek=null;}audio.playbackRate=speed;updateProgress();refreshReader(audio.currentTime,true);});
   audio.addEventListener('play',updatePlay);audio.addEventListener('pause',() => {updatePlay();persist();});
   audio.addEventListener('timeupdate',() => {updateProgress();if(Date.now()-lastSave>4000){persist();lastSave=Date.now();}if('mediaSession' in navigator&&navigator.mediaSession.setPositionState&&ready())try{navigator.mediaSession.setPositionState({duration:audio.duration,position:audio.currentTime,playbackRate:audio.playbackRate});}catch(_){} });
-  audio.addEventListener('error',() => {if(current)notify('音频加载失败，请点击播放重试。');});audio.addEventListener('ended',() => {positions[current.id]=0;updatePlay();next(1,true);});
+  audio.addEventListener('error',() => {if(current&&!film?.ownsSound())notify('音频加载失败，请点击播放重试。');});audio.addEventListener('ended',() => {positions[current.id]=0;updatePlay();next(1,true);});
   for(const id of ['play','player-play'])$(id).addEventListener('click',togglePlay);
   for(const id of ['next','player-next'])$(id).addEventListener('click',()=>next());$('prev').addEventListener('click',()=>next(-1));
   $('rewind').addEventListener('click',()=>seekTo(playbackPosition()-15));$('forward').addEventListener('click',()=>seekTo(playbackPosition()+15));
