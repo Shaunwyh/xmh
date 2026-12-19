@@ -344,10 +344,11 @@ export function mountFilm({player,audio,reader,position,duration,seekTo,play,tog
     cover.src=base+'cover.jpg';video.poster=cover.src;
     video.muted=true;video.defaultMuted=true;video.playsInline=true;
     video.preload='metadata';video.src=base+'scene.mp4';video.load();
-    overview.decoding='async';overview.fetchPriority='low';overview.src=base+'overview.jpg';
+    overview.decoding='async';overview.fetchPriority='low';
+    if(chapters!==dream)overview.src=base+'overview.jpg';
     rows.forEach((r,i)=>{
       const img=r.querySelector('img');
-      img.loading='lazy';img.src=base+'part-'+pad(i)+'.jpg';
+      img.loading='lazy';if(chapters===dream)img.fetchPriority='low';img.src=base+'part-'+pad(i)+'.jpg';
     });
   }
   function reveal(force=false){
@@ -429,6 +430,8 @@ export function mountFilm({player,audio,reader,position,duration,seekTo,play,tog
     showList(false);
   }
   function setTrack(track){
+    cancelWait();
+    bypassWait=false;
     if(dragging)endDrag(null,true,false);
     const next=films.get(track.id);
     active=Boolean(next);index=-1;
@@ -462,19 +465,70 @@ export function mountFilm({player,audio,reader,position,duration,seekTo,play,tog
     if(video.playbackRate!==audio.playbackRate)video.playbackRate=audio.playbackRate;
     if(video.paused)video.play().catch(()=>{});
   }
+  // On a cold seek the MP3 can be playable several seconds before the MP4.
+  // Keep the user's play intent separate from the temporary media pause.
+  let holding=false, badgeTimer, fallbackTimer, bypassWait=false;
+  function cancelWait(){
+    if(!holding)return;
+    holding=false;
+    clearTimeout(badgeTimer);clearTimeout(fallbackTimer);
+    stamp.hidden=true;
+    screen.removeAttribute('aria-busy');
+  }
+  function resumeWait(){
+    if(!holding)return;
+    cancelWait();
+    play();
+  }
+  function waitForFrame(){
+    if(holding)return;
+    holding=true;
+    video.preload='auto';
+    audio.pause();video.pause();
+    screen.setAttribute('aria-busy','true');
+    badgeTimer=setTimeout(()=>{
+      if(!holding||dragging)return;
+      const t=position();
+      if(t>.1&&thumb(preview,t))preview.hidden=false;
+      stamp.textContent='正在缓冲 · '+clock(t);
+      stamp.hidden=false;
+    },300);
+    // Retain audio-only playback if the video server never catches up.
+    fallbackTimer=setTimeout(()=>{
+      if(!holding)return;
+      bypassWait=true;
+      resumeWait();
+      notify('动画加载较慢，先播放原声。');
+    },30000);
+  }
   function sync(){
-    if(!visible()){video.pause();return}
+    if(!visible()){video.pause();if(holding)resumeWait();return}
     preload();
     if(dragging)return;
-    const t=position(), paused=audio.paused||audio.ended;
-    if(!paused)ensureMap(Math.floor(t/120));
+    const t=position();
+    const dreamActive=chapters===dream;
+    if(dreamActive&&!bypassWait&&!audio.paused&&!audio.ended&&!audio.seeking&&audio.readyState>=2
+        &&(video.seeking||video.readyState<2||Math.abs(t-video.currentTime)>.28))waitForFrame();
+    const paused=audio.paused||audio.ended;
+    if(!paused&&!dreamActive)ensureMap(Math.floor(t/120));
     display(t);
-    cover.hidden=!(t<.01&&paused);start.hidden=cover.hidden;
+    cover.hidden=!(t<.01&&paused);start.hidden=cover.hidden||holding;
+    if(holding&&!stamp.hidden)stamp.textContent='正在缓冲 · '+clock(t);
     if(paused||audio.seeking||audio.readyState<2)video.pause();
     if(!video.readyState || video.seeking)return;
     const diff=t-video.currentTime;
     if(Math.abs(diff)>((paused||audio.seeking) ? .024 : .28)){
       seekPicture(t);return;
+    }
+    if(holding){
+      if(video.readyState>=2){preview.hidden=true;resumeWait()}
+      return;
+    }
+    if(dreamActive&&!paused&&video.readyState>=3){
+      bypassWait=false;
+      // The browser needs both media streams before it needs scrub previews.
+      if(!overview.hasAttribute('src'))overview.src=base+'overview.jpg';
+      if(overview.naturalWidth&&video.readyState===4)ensureMap(Math.floor(t/120));
     }
     preview.hidden=true; follow();
     // Small hardware-clock differences should never cause a visible seek.
@@ -482,6 +536,7 @@ export function mountFilm({player,audio,reader,position,duration,seekTo,play,tog
   }
   video.addEventListener('loadedmetadata',()=>{if(visible())seekPicture(dragging?.target??position())});
   video.addEventListener('seeked',()=>{
+    if(holding){sync();return}
     if(!visible())return;
     const t=dragging?.target??position();
     if(Math.abs(t-video.currentTime)>((dragging||audio.paused) ? .016 : .35)){
@@ -490,10 +545,11 @@ export function mountFilm({player,audio,reader,position,duration,seekTo,play,tog
     preview.hidden=true;
     if(!dragging)follow();
   });
+  video.addEventListener('loadeddata',()=>{if(holding)sync()});
   video.addEventListener('canplay',()=>{if(!dragging)sync()});
   video.addEventListener('error',()=>{
     if(!active||!video.error||!video.hasAttribute('src'))return;
-    broken=true;player.classList.add('film-failed');
+    broken=true;player.classList.add('film-failed');resumeWait();
     if(active)notify('未找到动画，仍可听原声和点选章节。');
   });
   for(const ev of ['play','pause','seeking','seeked','playing','ratechange','loadedmetadata','timeupdate'])audio.addEventListener(ev,sync);
@@ -530,7 +586,7 @@ export function mountFilm({player,audio,reader,position,duration,seekTo,play,tog
     const d=dragging,dx=e.clientX-d.x;
     if(!d.moved){
       if(d.kind==='picture'&&Math.abs(dx)<4)return;
-      d.moved=true;
+      d.moved=true;cancelWait();
       audio.pause();video.pause();player.classList.add('film-scrub');
     }
     const raw=d.kind==='bar'?progressAt(e,d.r):d.from+dx/d.r.width*18;
@@ -542,8 +598,8 @@ export function mountFilm({player,audio,reader,position,duration,seekTo,play,tog
     e.preventDefault();const el=e.currentTarget;
     el.focus({preventScroll:true});el.setPointerCapture(e.pointerId);
     const from=position();
-    ensureMap(Math.floor(from/120));
-    dragging={id:e.pointerId,el,kind,x:e.clientX,r:el.getBoundingClientRect(),from,target:from,moved:false,resume:!audio.paused};
+    if(kind==='bar'||chapters!==dream)ensureMap(Math.floor(from/120));
+    dragging={id:e.pointerId,el,kind,x:e.clientX,r:el.getBoundingClientRect(),from,target:from,moved:false,resume:!audio.paused||holding};
     moveDrag(e);
   }
   function endDrag(e,cancel=false,resume=true){
@@ -592,5 +648,5 @@ export function mountFilm({player,audio,reader,position,duration,seekTo,play,tog
     preload();
     if(video.paused)video.play().catch(()=>{});
   }
-  return {setTrack,move(t){if(active&&!dragging)display(t)},sync,prime,isDragging:()=>Boolean(dragging?.moved)};
+  return {setTrack,cancelWait,isWaiting:()=>holding,move(t){if(active&&!dragging)display(t)},sync,prime,isDragging:()=>Boolean(dragging?.moved)};
 }

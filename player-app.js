@@ -1,5 +1,5 @@
 import {showDialog} from './castle-dialogs.js?v=castle-38-player-footer';
-import {hasFilm, mountFilm} from './castle-film.js?v=castle-films-dream-1';
+import {hasFilm, mountFilm} from './castle-film.js?v=castle-films-dream-2';
 import {isRecentUpload, formatLibraryTimestamp, RECENT_UPLOAD_MS} from './castle-time.js?v=castle-19';
 
 (() => {
@@ -127,7 +127,7 @@ import {isRecentUpload, formatLibraryTimestamp, RECENT_UPLOAD_MS} from './castle
     $('mini-detail').textContent=(current.category==='letter'?'letter':'故事')+' '+String(current.sequence).padStart(2,'0')+' · '+(audio.paused?'继续听':'正在播放');$('mini-progress').style.width=progress+'%';refreshReader(t);
   }
   function updatePlay() {
-    const playing=!audio.paused&&!audio.ended;document.body.classList.toggle('is-playing',playing);
+    const playing=(!audio.paused||Boolean(film?.isWaiting()))&&!audio.ended;document.body.classList.toggle('is-playing',playing);
     for(const id of ['play','player-play']){$(id).innerHTML=icon(playing?'pause':'play');$(id).setAttribute('aria-label',playing?'暂停音频':'播放音频');}
     if('mediaSession' in navigator)navigator.mediaSession.playbackState=playing?'playing':'paused';updateProgress();updateRows();
   }
@@ -146,10 +146,15 @@ import {isRecentUpload, formatLibraryTimestamp, RECENT_UPLOAD_MS} from './castle
     const requested=current.id;$('toast').hidden=true;
     if(audio.error){position=playbackPosition();pendingSeek=position;audio.load();}else if(audio.ended)seekTo(0);
     if (volume !== 1 || volumeGain) enableWebVolume();
+    if(film?.isWaiting()){film.sync();return}
     film?.prime();
     try{await audio.play();}catch(e){film?.sync();if(e.name!=='AbortError'&&requested===current.id)notify('音频暂时无法播放，请再点一次播放。');}
   }
-  function togglePlay() {if(audio.paused)play();else audio.pause();}
+  function pausePlayback() {
+    if(film?.isWaiting()){film.cancelWait();updatePlay();film.sync()}
+    else audio.pause();
+  }
+  function togglePlay() {if(audio.paused&&!film?.isWaiting())play();else pausePlayback();}
   function updateQueue() {
     const i=queue.indexOf(current?.id),short=queue.length<2;
     $('prev').disabled=short||(mode==='sequential'&&i===0)||(mode==='random'&&shuffleCursor<=0);
@@ -287,7 +292,7 @@ import {isRecentUpload, formatLibraryTimestamp, RECENT_UPLOAD_MS} from './castle
   ['gesturestart','gesturechange','gestureend'].forEach(name=>document.addEventListener(name,e=>e.preventDefault(),{passive:false}));
   document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault();},{passive:false});document.addEventListener('wheel',e=>{if(e.ctrlKey)e.preventDefault();},{passive:false});
   document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&['+','-','=','0'].includes(e.key)){e.preventDefault();return;}if(['INPUT','BUTTON','TEXTAREA'].includes(document.activeElement?.tagName)||document.querySelector('.sheet[open]'))return;if(e.code==='Space'){e.preventDefault();togglePlay();}if(e.key==='ArrowLeft'){e.preventDefault();seekTo(playbackPosition()-15);}if(e.key==='ArrowRight'){e.preventDefault();seekTo(playbackPosition()+15);}});
-  if('mediaSession' in navigator)Object.entries({play,pause:()=>audio.pause(),previoustrack:()=>next(-1),nexttrack:()=>next(),seekto:e=>seekTo(e.seekTime),seekbackward:e=>seekTo(playbackPosition()-(e.seekOffset||15)),seekforward:e=>seekTo(playbackPosition()+(e.seekOffset||15))}).forEach(([name,fn])=>{try{navigator.mediaSession.setActionHandler(name,fn);}catch(_){}});
+  if('mediaSession' in navigator)Object.entries({play,pause:pausePlayback,previoustrack:()=>next(-1),nexttrack:()=>next(),seekto:e=>seekTo(e.seekTime),seekbackward:e=>seekTo(playbackPosition()-(e.seekOffset||15)),seekforward:e=>seekTo(playbackPosition()+(e.seekOffset||15))}).forEach(([name,fn])=>{try{navigator.mediaSession.setActionHandler(name,fn);}catch(_){}});
   function refreshFreshness() {
     // Update badges without replacing rows or disturbing focus and scroll position.
     document.querySelectorAll('.track-row').forEach(row=>{
