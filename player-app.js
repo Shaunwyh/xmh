@@ -197,7 +197,7 @@ import {isRecentUpload, formatLibraryTimestamp, RECENT_UPLOAD_MS} from './castle
     current=t;
     const remembered=reset?0:Number(positions[t.id])||0;position=remembered>=t.duration-2?0:Math.max(0,Math.min(remembered,t.duration));pendingSeek=position;
     if(!queue.includes(t.id))queue=eligible().map(t=>t.id);audio.playbackRate=speed;updateCurrent();updatePlay();
-    if(player.open&&location.hash.startsWith('#listen='))history.replaceState(history.state,'','#listen='+encodeURIComponent(current.id));persist();
+    if(player.open&&location.hash.startsWith('#listen='))history.replaceState(history.state,'',listenURL());persist();
   }
   function seekTo(t) {
     position=Math.max(0,Math.min(duration(),Number(t)||0));if(ready()){pendingSeek=null;audio.currentTime=position;}else pendingSeek=position;
@@ -259,8 +259,14 @@ import {isRecentUpload, formatLibraryTimestamp, RECENT_UPLOAD_MS} from './castle
     }
     const t=tracks.find(t=>t.id===id);if(t){select(t,ended);updateQueue();play();}
   }
+  // The asset base on short links is /app/, not the page we want to share.
+  function listenURL() {
+    const url=new URL(location.href);
+    url.hash='listen='+encodeURIComponent(current.id);
+    return url.href;
+  }
   function openPlayer(push=true) {
-    if(!player.open){if(push&&!location.hash.startsWith('#listen='))history.pushState({castlePlayer:true},'','#listen='+encodeURIComponent(current.id));showDialog(player);document.body.classList.add('player-open');}
+    if(!player.open){if(push&&!location.hash.startsWith('#listen='))history.pushState({castlePlayer:true},'',listenURL());showDialog(player);document.body.classList.add('player-open');}
     loadReader();
     requestAnimationFrame(()=>refreshReader(playbackPosition(),true));
   }
@@ -401,7 +407,7 @@ import {isRecentUpload, formatLibraryTimestamp, RECENT_UPLOAD_MS} from './castle
   function showHome(){
     if(player.open || homeRequested)return;
     homeRequested=true;
-    import('./castle-night.js?v=moon-1').catch(()=>{
+    import('./castle-night.js?v=goodnight-2').catch(()=>{
       const slot=$('castle-adventure');
       if(!slot)return;
       slot.innerHTML='<span>城堡暂时没打开，故事仍可听。</span><button type="button">重新加载</button>';
