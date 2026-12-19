@@ -1,5 +1,5 @@
 import {showDialog} from './castle-dialogs.js?v=castle-38-player-footer';
-import {hasFilm, mountFilm} from './castle-film.js?v=moon-1';
+import {hasFilm, mountFilm} from './castle-film.js?v=sync-3';
 import {isRecentUpload, formatLibraryTimestamp, RECENT_UPLOAD_MS} from './castle-time.js?v=castle-19';
 
 (() => {
@@ -166,7 +166,7 @@ import {isRecentUpload, formatLibraryTimestamp, RECENT_UPLOAD_MS} from './castle
   function setReading(next) {reading=next;following=next==='immersive';player.dataset.reading=next;document.querySelectorAll('button[data-reading]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.reading===next)));updateFollow();requestAnimationFrame(()=>refreshReader(playbackPosition(),true));persist();}
   function updateCurrent() {
     if (!film && hasFilm(current.id)) {
-      film=mountFilm({player,audio,reader,position:playbackPosition,duration,seekTo,play,togglePlay,refreshReader,setReading,notify});
+      film=mountFilm({player,audio,reader,position:playbackPosition,duration,seekTo,play,togglePlay,refreshReader,setReading,notify,updatePlay,setBuffering});
     }
     film?.setTrack(current);
     resetReader(); if(player.open)loadReader();
@@ -191,7 +191,7 @@ import {isRecentUpload, formatLibraryTimestamp, RECENT_UPLOAD_MS} from './castle
   }
   function select(t,reset=false) {
     if(current?.id===t.id&&!reset)return;
-    if(current){persist();audio.pause();}
+    if(current){persist();film?.cancelWait();audio.pause();audio.preload='none'}
     setBuffering(false);
     if(audio.hasAttribute('src')){audio.removeAttribute('src');audio.load()}
     current=t;
@@ -208,11 +208,10 @@ import {isRecentUpload, formatLibraryTimestamp, RECENT_UPLOAD_MS} from './castle
     if(!audio.hasAttribute('src')){audio.src=current.audio;audio.playbackRate=speed}
     else if(audio.error){position=playbackPosition();pendingSeek=position;audio.load();}else if(audio.ended)seekTo(0);
     if (volume !== 1 || volumeGain) enableWebVolume();
-    if(film?.isWaiting()){film.sync();return}
+    if(film?.startPlayback())return;
     try{
       const starting=audio.play();
       if(audio.readyState<3)setBuffering(true);
-      film?.prime();
       await starting;
     }catch(e){
       if(requested!==current.id || e.name==='AbortError')return;
@@ -220,6 +219,7 @@ import {isRecentUpload, formatLibraryTimestamp, RECENT_UPLOAD_MS} from './castle
     }
   }
   function setBuffering(busy) {
+    busy=busy||Boolean(film?.isWaiting());
     for(const button of [$('play'),$('player-play')]){
       if(busy)button.setAttribute('aria-busy','true');
       else button.removeAttribute('aria-busy');
@@ -234,8 +234,8 @@ import {isRecentUpload, formatLibraryTimestamp, RECENT_UPLOAD_MS} from './castle
     audio.addEventListener(name,()=>setBuffering(false));
   }
   function pausePlayback() {
-    if(film?.isWaiting()){film.cancelWait();updatePlay();film.sync()}
-    else audio.pause();
+    film?.cancelWait();
+    audio.pause();
   }
   function togglePlay() {if(audio.paused&&!film?.isWaiting())play();else pausePlayback();}
   function updateQueue() {
@@ -277,7 +277,7 @@ import {isRecentUpload, formatLibraryTimestamp, RECENT_UPLOAD_MS} from './castle
   });
   function linkedTrack() {try{return tracks.find(t=>t.id===decodeURIComponent(location.hash.replace(/^#listen=/,'')));}catch(_){return null;}}
   window.addEventListener('popstate',() => {const t=location.hash.startsWith('#listen=')?linkedTrack():null;if(t){select(t);openPlayer(false);}else if(player.open){closingFromHistory=true;player.close();}});
-  audio.addEventListener('loadedmetadata',() => {if(!ready())return;if(pendingSeek!==null){audio.currentTime=Math.min(pendingSeek,Math.max(0,audio.duration-.05));pendingSeek=null;}audio.playbackRate=speed;updateProgress();refreshReader(audio.currentTime,true);});
+  audio.addEventListener('loadedmetadata',() => {if(!ready())return;if(pendingSeek!==null){if(audio.currentTime!==pendingSeek)audio.currentTime=Math.min(pendingSeek,Math.max(0,audio.duration-.05));pendingSeek=null;}audio.playbackRate=speed;updateProgress();refreshReader(audio.currentTime,true);});
   audio.addEventListener('play',updatePlay);audio.addEventListener('pause',() => {updatePlay();persist();});
   audio.addEventListener('timeupdate',() => {updateProgress();if(Date.now()-lastSave>4000){persist();lastSave=Date.now();}if('mediaSession' in navigator&&navigator.mediaSession.setPositionState&&ready())try{navigator.mediaSession.setPositionState({duration:audio.duration,position:audio.currentTime,playbackRate:audio.playbackRate});}catch(_){} });
   audio.addEventListener('error',() => {if(current)notify('音频加载失败，请点击播放重试。');});audio.addEventListener('ended',() => {positions[current.id]=0;updatePlay();next(1,true);});

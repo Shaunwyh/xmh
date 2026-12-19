@@ -228,7 +228,7 @@ const films = new Map([
 export const hasFilm = id => films.has(id);
 
 // One video element follows the existing audio clock, including after a queue change.
-export function mountFilm({player,audio,reader,position,duration,seekTo,play,togglePlay,refreshReader,setReading,notify}) {
+export function mountFilm({player,audio,reader,position,duration,seekTo,play,togglePlay,refreshReader,setReading,notify,updatePlay,setBuffering}) {
   const get = id=>document.getElementById(id);
   const visual=player.querySelector('.player-visual'), head=player.querySelector('.head-title');
   const title=head.textContent, rail=get('player-seek'), controls=player.querySelector('.reader-controls');
@@ -266,8 +266,8 @@ export function mountFilm({player,audio,reader,position,duration,seekTo,play,tog
   const content=player.querySelector('.player-content');
   const viewport=window.visualViewport;
   const sheets=['speed-sheet','volume-sheet','mode-sheet'].map(get);
-  let videoPlayed=false,active=false, index=-1, broken=false, dragging=null, changeFrame=0, settle=0;
-  const visible=()=>active && player.open && !document.hidden && !broken && screen.offsetWidth>0;
+  let active=false, index=-1, dragging=null, changeFrame=0, settle=0;
+  const visible=()=>active && player.open && !document.hidden;
   // A WebView can resize its visible area independently of the layout viewport.
   // Reserve the actual header, controls and safe-area padding before sizing the frame.
   function layout(){
@@ -349,7 +349,7 @@ export function mountFilm({player,audio,reader,position,duration,seekTo,play,tog
     if(video.hasAttribute('src'))return;
     showCover();
     video.muted=true;video.defaultMuted=true;video.playsInline=true;
-    video.preload='metadata';video.src=base+'scene.mp4';
+    video.preload='auto';video.src=base+'scene.mp4';
   }
   function preparePreview(){
     if(!overview || overview.hasAttribute('src'))return;
@@ -382,9 +382,6 @@ export function mountFilm({player,audio,reader,position,duration,seekTo,play,tog
     video.removeAttribute('src');
     video.removeAttribute('poster');cover.removeAttribute('src');
     video.load();
-    videoPlayed=false;
-    screen.classList.remove('film-pending');
-    broken=false;player.classList.remove('film-failed');
     tip.hidden=preview.hidden=stamp.hidden=cover.hidden=start.hidden=true;
     delete preview.dataset.frame;
     delete poster.dataset.frame;
@@ -445,11 +442,10 @@ export function mountFilm({player,audio,reader,position,duration,seekTo,play,tog
   }
   function setTrack(track){
     cancelWait();
-    bypassWait=false;
     if(dragging)endDrag(null,true,false);
     const next=films.get(track.id);
     active=Boolean(next);index=-1;
-    if((next?.base??null)!==base || broken)useFilm(next);
+    if((next?.base??null)!==base)useFilm(next);
     rows.forEach(b=>b.removeAttribute('aria-current'));
     player.classList.toggle('has-film',active);defaultView();
     head.textContent=active?track.title:title;rail.step=active?String(1/fps):'.1';
@@ -470,112 +466,171 @@ export function mountFilm({player,audio,reader,position,duration,seekTo,play,tog
         return;
       }
     }
-    if(video.readyState===0 || video.seeking)return;
+    if(video.readyState===0 || (video.seeking&&dragging?.moved))return;
     if(diff>.002)video.currentTime=latest;
     else preview.hidden=true;
   }
-  function follow(){
-    if(!visible()||dragging||audio.paused||audio.seeking||audio.readyState<2||video.seeking||video.readyState<1)return;
-    if(video.playbackRate!==audio.playbackRate)video.playbackRate=audio.playbackRate;
-    if(video.paused)video.play().catch(()=>{});
+  // A visible film has one play intent. A network pause is not a user pause:
+  // freeze the master clock and align to that fixed position, never chase it.
+  const playable=media=>media.readyState>=HTMLMediaElement.HAVE_FUTURE_DATA && !media.seeking;
+  let holding=false, starting=false, attempt=0, monitor=0, frameRequest=0, lastFrame=null;
+  let launchTime=0;
+  function setWaiting(on){
+    if(holding===on)return;
+    holding=on;
+    screen.classList.toggle('film-pending',on);
+    if(on)screen.setAttribute('aria-busy','true');
+    else {
+      screen.removeAttribute('aria-busy');
+      stamp.hidden=true;stamp.textContent='';
+      start.hidden=!audio.paused;
+    }
+    setBuffering(on);
+    updatePlay();
   }
-  // On a cold seek the MP3 can be playable several seconds before the MP4.
-  // Keep the user's play intent separate from the temporary media pause.
-  let holding=false, badgeTimer, fallbackTimer, bypassWait=false;
+  function stopVideo(){
+    ++attempt;
+    starting=false;
+    clearInterval(monitor);monitor=0;
+    if(frameRequest)video.cancelVideoFrameCallback(frameRequest);
+    frameRequest=0;lastFrame=null;
+    video.pause();
+  }
   function cancelWait(){
-    if(!holding)return;
-    holding=false;
-    clearTimeout(badgeTimer);clearTimeout(fallbackTimer);
-    stamp.hidden=true;
-    screen.removeAttribute('aria-busy');
+    stopVideo();
+    setWaiting(false);
   }
-  function resumeWait(){
-    if(!holding)return;
-    cancelWait();
-    play();
+  function watchFrame(_,metadata){
+    lastFrame=metadata.mediaTime;
+    frameRequest=video.requestVideoFrameCallback(watchFrame);
   }
-  function waitForFrame(){
-    if(holding)return;
-    holding=true;
+  function hold(){
+    stopVideo();
+    audio.pause();
+    // Limit narration read-ahead while the larger video is still opening.
+    // Otherwise an eager MP3 download can starve the first MP4 range.
     video.preload='auto';
-    audio.pause();video.pause();
-    screen.setAttribute('aria-busy','true');
-    badgeTimer=setTimeout(()=>{
-      if(!holding||dragging)return;
-      const t=position();
-      if(t>.1&&thumb(preview,t))preview.hidden=false;
-      stamp.textContent='正在缓冲 · '+clock(t);
-      stamp.hidden=false;
-    },300);
-    // Retain audio-only playback if the video server never catches up.
-    fallbackTimer=setTimeout(()=>{
-      if(!holding)return;
-      bypassWait=true;
-      resumeWait();
-      notify('动画加载较慢，先播放原声。');
-    },4500);
+    audio.preload=video.readyState===0?'metadata':'auto';
+    setWaiting(true);
+  }
+  function fail(message){
+    audio.pause();cancelWait();
+    stamp.textContent=message;stamp.hidden=false;
+    start.hidden=false;preview.hidden=true;
+    notify(message);
+  }
+  function startPair(){
+    const token=++attempt;
+    starting=true;
+    // Give the audio output device time to wake without letting the picture
+    // run ahead. Switch to the chosen speed on the first audio clock tick.
+    video.playbackRate=.5;
+    // Wait for actual video playback, not just matching currentTime during a seek.
+    video.play().then(()=>{
+      if(token!==attempt)return;
+      starting=false;
+      if(!visible()||dragging?.moved||!playable(audio)||!playable(video)||
+          Math.abs(video.currentTime-position())>.08){
+        stopVideo();sync();return;
+      }
+      launchTime=audio.currentTime;
+      const sound=audio.play();
+      setWaiting(false);
+      if(video.requestVideoFrameCallback)frameRequest=video.requestVideoFrameCallback(watchFrame);
+      monitor=setInterval(sync,40);
+      return sound;
+    }).catch(()=>{
+      if(token===attempt)fail('音画未能启动，请点播放重试。');
+    });
+  }
+  function startPlayback(){
+    if(!visible())return false;
+    if(video.error)video.load();
+    if(!holding)stamp.hidden=true;
+    preload();
+    if(!holding&&audio.paused){
+      hold();
+      // Prime both elements inside the tap for mobile playback permission.
+      // Pause in the same task, before either media clock can advance.
+      for(const media of [audio,video]){
+        if(!playable(media)){
+          media.play().catch(()=>{});
+          media.pause();
+        }
+      }
+    }
+    sync();
+    return true;
   }
   function sync(){
-    if(!visible()){video.pause();if(holding)resumeWait();return}
+    if(!visible()){
+      // Only explicitly closing the film switches a pending start to audio-only.
+      if(holding&&!player.open){cancelWait();play()}
+      else if(monitor||!video.paused)stopVideo();
+      return;
+    }
     showCover();
-    // Browsing a link, reading subtitles or pausing doesn't start a video transfer.
-    if(!video.hasAttribute('src') && audio.paused && !holding){
-      cover.hidden=start.hidden=false;
-      display(position());
-      return;
-    }
-    preload();
-    if(dragging)return;
+    if(dragging?.moved)return;
     const t=position();
-    const dreamActive=chapters===dream;
-    if(dreamActive&&videoPlayed&&!bypassWait&&!audio.paused&&!audio.ended&&!audio.seeking&&audio.readyState>=2
-        &&(video.seeking||video.readyState<2||Math.abs(t-video.currentTime)>.28))waitForFrame();
-    const paused=audio.paused||audio.ended;
     display(t);
-    cover.hidden=video.readyState>=2 && !(t<.01&&paused);
-    start.hidden=cover.hidden||holding||!paused;
-    screen.classList.toggle('film-pending',!paused && !videoPlayed && video.readyState<2);
-    if(holding&&!stamp.hidden)stamp.textContent='正在缓冲 · '+clock(t);
-    if(paused||audio.seeking||audio.readyState<2)video.pause();
-    if(!video.readyState || video.seeking)return;
-    const diff=t-video.currentTime;
-    if(Math.abs(diff)>((paused||audio.seeking) ? .024 : .28)){
-      seekPicture(t);return;
-    }
-    if(holding){
-      if(video.readyState>=2){preview.hidden=true;resumeWait()}
+    const idle=audio.paused&&!holding;
+    if(!monitor)start.hidden=!idle;
+    if(!video.hasAttribute('src')&&idle){cover.hidden=false;return}
+    preload();
+    if(video.error||audio.error){
+      if(!idle)fail('音画加载失败，请点播放重试。');
       return;
     }
-    if(dreamActive&&!paused&&video.readyState>=3)bypassWait=false;
-    preview.hidden=true; follow();
-    // Small hardware-clock differences should never cause a visible seek.
-    if(!paused&&!video.paused && Math.abs(diff)>.025)video.playbackRate=audio.playbackRate*(diff>0?1.035:.965);
-  }
-  video.addEventListener('playing',()=>{
-    if(!active||video.readyState<2)return;
-    videoPlayed=true;screen.classList.remove('film-pending');
-    cover.hidden=start.hidden=true;
-  });
-  video.addEventListener('loadedmetadata',()=>{if(visible())seekPicture(dragging?.target??position())});
-  video.addEventListener('seeked',()=>{
-    if(holding){sync();return}
-    if(!visible())return;
-    const t=dragging?.target??position();
-    if(Math.abs(t-video.currentTime)>((dragging||audio.paused) ? .016 : .35)){
-      seekPicture(t);return;
+    if(starting){
+      if(!audio.seeking&&Math.abs(t-video.currentTime)<.12)return;
+      stopVideo();
     }
-    preview.hidden=true;
-    if(!dragging)follow();
-  });
-  video.addEventListener('loadeddata',()=>{if(holding)sync()});
-  video.addEventListener('canplay',()=>{if(!dragging)sync()});
+    const drift=t-video.currentTime;
+    const aligned=Math.abs(drift)<=.025;
+    if(!monitor)cover.hidden=video.readyState>=2&&!(t<.01&&idle);
+    if(idle){
+      if(monitor||!video.paused)stopVideo();
+      if(!aligned)seekPicture(t);
+      else if(!video.seeking)preview.hidden=true;
+      return;
+    }
+    if(!holding){
+      // Short MP4 rounding differences must not prevent the MP3's ended event.
+      if(video.ended&&duration()-t<.2)return;
+      const frozen=lastFrame!==null && t-lastFrame>Math.max(.18,.14*audio.playbackRate);
+      if(monitor&&playable(audio)&&playable(video)&&!video.paused&&!frozen&&Math.abs(drift)<.12){
+        if(t===launchTime)return;
+        const rate=audio.playbackRate*(Math.abs(drift)<.02?1:drift>0?1.06:.94);
+        if(Math.abs(video.playbackRate-rate)>.001)video.playbackRate=rate;
+        return;
+      }
+      hold();
+      if(frozen&&aligned&&!video.seeking)video.currentTime=t;
+    }
+    if(video.readyState>=1&&audio.preload!=='auto')audio.preload='auto';
+    // Paused WebViews can stop extending buffered ranges until playback
+    // resumes. Use actual decoder readiness, not download percentages.
+    const soundReady=playable(audio)&&Math.abs(audio.currentTime-t)<.025;
+    const pictureReady=playable(video)&&aligned;
+    if(!soundReady||!pictureReady){
+      const state=!soundReady&&!pictureReady?'正在缓冲音画':soundReady?'正在缓冲画面':'正在缓冲原声';
+      stamp.textContent=state+' · '+clock(t);stamp.hidden=false;
+      if(!aligned)seekPicture(t);
+      return;
+    }
+    preview.hidden=cover.hidden=true;
+    startPair();
+  }
   video.addEventListener('error',()=>{
-    if(!active||!video.error||!video.hasAttribute('src'))return;
-    broken=true;player.classList.add('film-failed');resumeWait();
-    if(active)notify('未找到动画，仍可听原声和点选章节。');
+    if(video.error&&video.hasAttribute('src')&&visible())fail('画面加载失败，请点播放重试。');
   });
-  for(const ev of ['play','pause','seeking','seeked','playing','ratechange','loadedmetadata','timeupdate'])audio.addEventListener(ev,sync);
-  audio.addEventListener('waiting',()=>video.pause());
+  audio.addEventListener('error',()=>{if(active&&audio.error)cancelWait()});
+  for(const media of [audio,video]){
+    for(const ev of ['waiting','seeking','seeked','loadedmetadata','loadeddata','canplay','playing','pause','stalled']){
+      media.addEventListener(ev,sync);
+    }
+  }
+  for(const ev of ['play','ratechange','timeupdate'])audio.addEventListener(ev,sync);
   new MutationObserver(changes=>{
     if(active && player.open && changes.some(change=>change.attributeName==='open'))defaultView();
     resize();
@@ -666,10 +721,5 @@ export function mountFilm({player,audio,reader,position,duration,seekTo,play,tog
     e.preventDefault();e.stopPropagation();
   });
   screen.addEventListener('click',e=>{if(e.detail===0)togglePlay()});
-  function prime(){
-    if(!visible())return;
-    preload();
-    if(video.paused)video.play().catch(()=>{});
-  }
-  return {setTrack,cancelWait,isWaiting:()=>holding,move(t){if(active&&!dragging)display(t)},sync,prime,isDragging:()=>Boolean(dragging?.moved)};
+  return {setTrack,cancelWait,isWaiting:()=>holding,move(t){if(active&&!dragging)display(t)},sync,startPlayback,isDragging:()=>Boolean(dragging?.moved)};
 }
