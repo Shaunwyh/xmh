@@ -150,7 +150,7 @@
 .night-game .night-label{font-size:clamp(12px,3.92cqw,18px);gap:4px;letter-spacing:.02em}
 .night-game .night-history{min-height:44px;pointer-events:auto;margin-left:auto}
 .night-history span{display:flex;align-items:center;gap:.32em;padding:.71em .76em;font:600 clamp(12px,3.51cqw,16px)/1.1 system-ui,sans-serif;letter-spacing:.01em;border-radius:24px}
-.night-history span{border:1px solid #ffedc782;background:#351a3b55;color:#ffefc8}
+.night-history span{color:#ffedc7;text-shadow:0 1px 4px #25133599;font-weight:500}
 .night-history svg{width:1.16em;height:1.16em}
 .night-surprise{display:flex;align-items:center;gap:5px;position:absolute;z-index:4;font:600 clamp(11px,3.46cqw,15px)/1.24 system-ui,sans-serif;color:#773321;letter-spacing:.05em;background:linear-gradient(#fff5cd,#ffcf8e);padding:.36em .87em;border:1px solid #ffefaf;border-radius:23px;box-shadow:0 3px 11px #642b2544;white-space:nowrap;pointer-events:none}
 .night-surprise{left:50%;transform:translateX(-50%);top:25%}

@@ -10,6 +10,18 @@ const receiptIds=['tea','christmas','midnight'];
 const giftIcon=icon('M3 9h18v4H3zM5 13v8h14v-8M12 9v12M12 9C2 9 5 1 9 4l3 5c10 0 7-8 3-5z');
 const heartIcon=icon('M12 21 3 12C-3 4 7 0 12 7 17 0 27 4 21 12Z');
 const badge=()=>giftIcon+'藏有礼物';
+// Only the site owner enables an occasion here, independently of story releases.
+// Use a fresh id per occasion. Optional startsAt / endsAt are ISO dates with +08:00.
+// Optional gifts (names) and message narrow the choices and change the reveal.
+const giftEvent=null;
+const giftStart=giftEvent?.startsAt?Date.parse(giftEvent.startsAt):-Infinity;
+const giftEnd=giftEvent?.endsAt?Date.parse(giftEvent.endsAt):Infinity;
+const claimedKey=giftEvent?.id?'xmh-gift-sent-v1:'+giftEvent.id:null;
+let sentHere=false;
+function giftAvailable(now=Date.now()){
+ if(!claimedKey||sentHere||!(giftStart<=now&&now<giftEnd))return false;
+ try{return localStorage.getItem(claimedKey)!=='1'}catch{return true}
+}
 const covers=chapters.map((_,i)=>'assets/night/chapter-'+(i+1)+'.webp?v=9');
 const slots=document.getElementById('castle-adventure');
 // One story at a time. These are one-off releases at midnight in China.
@@ -26,10 +38,10 @@ game.className='night-game';
 
 game.innerHTML=`<div class="night-inner"><div class="night-art">
 <canvas class="night-sky" aria-hidden="true"></canvas><canvas class="night-stage" tabindex="0" role="button" aria-describedby="night-task" aria-label="城堡故事，回车或空格完成当前互动"></canvas><canvas class="night-overlay" aria-hidden="true"></canvas>
-<header class="night-top"><span class="night-label">${crown}迷湖公主</span><button class="night-history" type="button" aria-controls="night-letter" aria-haspopup="dialog"><span>${heartIcon}我的心愿</span></button>
+<header class="night-top"><span class="night-label">${crown}迷湖公主</span><button class="night-history" hidden type="button" aria-controls="night-letter" aria-haspopup="dialog"><span>${heartIcon}我的心愿</span></button>
 </header>
 <div class="night-heading"><h2 class="night-title"></h2></div>
-<div class="night-surprise"></div></div>
+<div class="night-surprise" hidden></div></div>
 <footer class="night-bottom">
 <div id="night-task" class="night-instruction" aria-live="polite" aria-atomic="true"><span></span><small></small></div>
 <div class="night-row">
@@ -733,9 +745,13 @@ function decorateCake(p){
  star(tea.shapes[0],0,.762,0,.334,bright);
  const crescent=Array.from({length:16},(_,j)=>[.264*sin(.72+j*.304),.765+.264*cos(.72+j*.304),0]);
  tube(tea.shapes[1],crescent,.092,'#ffcc5f',24);
- cut(tea.shapes[2],Array.from({length:36},(_,i)=>{
-  const a=i*TAU/36;return [.019*16*sin(a)**3,.788+.019*(13*cos(a)-5*cos(2*a)-2*cos(3*a)-cos(4*a))]
- }),0,'#e14a65',.092,.013);
+ const heart=Array.from({length:36},(_,i)=>{
+  const a=i*TAU/36;return [.019*16*sin(a)**3,.019*(13*cos(a)-5*cos(2*a)-2*cos(3*a)-cos(4*a))]
+ });
+ cut(tea.shapes[2],heart,0,'#e14a65',.092,.013).position.y=.788;
+ // The last bite reveals a small heart in the jam chosen for the cake.
+ const jamHeart=tea.jamHeart=cut(tea.plate,heart,0,tea.filling,.032,.01);
+ jamHeart.rotation.x=-pi/2;jamHeart.position.set(0,.78,-.12);
  const fire=tea.flame=node(holder,0,1.229,.02);
  ball(fire,0,0,0,.099,.205,.09,'!#ffbd44');ball(fire,0,-.047,.051,.066,.111,.05,'!#fff5ac');
  glow(fire,0,0,.1,1.98,.96)
@@ -870,17 +886,17 @@ const stories=[
   ['下午茶开始啦！','切开蛋糕',.72],
   ['这一块，留给迷湖公主。','盛到小碟里',.8],
   ['第一口，先尝尝奶油。','尝一口',1],
-  ['盘子底下好像有东西……','吃掉最后一口',1.32]
+  ['最后一口，慢慢吃。','吃掉最后一口',1.32]
  ],
  [
-  ['平安夜，圣诞树藏着一个秘密。','摇响雪铃',.43],
+  ['雪落在了城堡的窗台上。','摇响雪铃',.43],
   ['咦，变成松果了！捧点雪试试。','捧一捧雪',.83],
   ['长成小树啦，系一圈丝带。','莓果红|香槟金|冰湖蓝',.57],
   ['树枝上挂哪一种彩球？','珍珠白|苹果红|薄荷绿',.59],
   ['再挂几根拐杖糖。','挂上糖果',.58],
   ['迷湖公主想给小树点灯。','暖黄灯|彩色灯',.71],
   ['树顶还空着，摘颗星星吧。','把星星挂上去',.91],
-  ['听，雪地里有沙沙声。','拨开树下的雪',1.12]
+  ['树顶的星星亮了，雪地也亮了。','轻轻拂过雪地',1.12]
  ],
  [
   ['跨年舞会开始了，钟楼却停了。','转动发条',.63],
@@ -894,10 +910,25 @@ const stories=[
   ['新年快乐！点一点夜空。','左边|正中|右边',1.82,'sky']
  ]
 ];
+const ordinaryEndings=[
+ '蛋糕很甜，和你一起的下午也是。',
+ '雪还在下，小树陪城堡亮了一整夜。',
+ '新年的第一朵烟花，我们一起看啦。'
+];
+function updateGift(active){
+ state.gift=active;
+ const hint=$('surprise');
+ hint.hidden=!active;
+ hint.innerHTML=active?badge():'';
+}
+function updateHistory(){
+ $('history').hidden=records().length===0;
+}
 function startStory(){
  forgetNote();chapter=storyAt(Date.now());
  state={score:0,won:false,last:-12,until:0,starts:[],picks:[],flares:[],start:clock,plan:stories[chapter]};
- $('surprise').innerHTML=badge();
+ updateGift(giftAvailable());
+ updateHistory();
  $('title').textContent=chapters[chapter][0];
  game.dataset.chapter=chapter+1;game.setAttribute('aria-label','迷湖公主，'+chapters[chapter][0]);
  game.classList.remove('won');game.style.setProperty('--cover','url("'+covers[chapter]+'")');
@@ -915,8 +946,15 @@ function refreshSeason(event){
  const now=Date.now(),today=storyAt(now);
  const idle=state.score===0||(state.won&&event?.type!=='close');
  if(chapter!==today&&!letter.open&&!pending&&idle)startStory();
- const next=releaseDates[today];
- if(next!==undefined)releaseTimer=setTimeout(refreshSeason,Math.min(next-now,86400000))
+ updateHistory();
+ // Never reset the current scene or interrupt an open wish at a time boundary.
+ const active=giftAvailable(now);
+ if(!letter.open&&!pending&&!state.won&&state.gift!==active){
+  updateGift(active);
+  if(!state.until)describe()
+ }
+ const next=Math.min(...[releaseDates[today],giftStart,giftEnd].filter(t=>t>now));
+ if(Number.isFinite(next))releaseTimer=setTimeout(refreshSeason,Math.min(next-now,86400000))
 }
 function setButtons(msg,titles,style=''){
  const focus=shell.contains(document.activeElement),index=[...shell.children].indexOf(document.activeElement);
@@ -932,20 +970,25 @@ function setButtons(msg,titles,style=''){
  if(focus)(shell.children[Math.max(0,Math.min(index,titles.length-1))]||shell.firstChild)?.focus({preventScroll:true});
  canvas.setAttribute('aria-label',msg);game.dataset.step=score;game.dataset.motion='idle'
 }
-function finish(text){
+function finish(text,showReceipt=false){
  state.ready=false;state.won=true;game.classList.add('won');echo=pulse=clock;
- setButtons(text,['再玩一次','查看心愿'],'finish')
+ if(showReceipt)setButtons(text,['再玩一次','查看心愿'],'finish');
+ else setButtons(text,['再玩一次'],'catch')
 }
 function describe(){
  const s=state,n=s.score;
  if(n===s.plan.length){
+  if(!s.gift){finish(ordinaryEndings[chapter]);return}
   s.ready=true;
-  setButtons(['吃完啦！碟底藏着一张礼物卡。','圣诞快乐！树下有份礼物。','元旦快乐！烟花变成了新年礼物。'][chapter],['拆开礼物','再玩一次'],'prize');
+  setButtons(giftEvent.message||['吃完啦！碟底藏着一张礼物卡。','圣诞快乐！树下有份礼物。','元旦快乐！烟花变成了新年礼物。'][chapter],['拆开礼物','再玩一次'],'prize');
   return
  }
  let [line,options,,kind]=s.plan[n];
  if(!chapter&&n===9)line=['樱桃','蓝莓'][s.picks[6]]+'蛋糕做好了，开茶会啦！';
  if(!chapter&&n===11)line='尝尝里面的'+['蜜桃','蓝莓','草莓'][s.picks[4]]+'夹心吧。';
+ if(s.gift&&chapter===0&&n===12)line='盘子底下好像有东西……';
+ if(s.gift&&chapter===1&&n===0)line='平安夜，圣诞树藏着一个秘密。';
+ if(s.gift&&chapter===1&&n===7){line='听，雪地里有沙沙声。';options='拨开树下的雪'}
  setButtons(line,options.split('|'),kind||(options.includes('|')?'choice':'catch'))
 }
 function playChapter(i,point){
@@ -955,7 +998,7 @@ function playChapter(i,point){
  if(s.ready||s.won){
   if(point&&chapter===2){launch(s.picks[3],clamp(point.x,148,852),clamp(point.y,308,564),0);return}
   if(s.ready&&i!==1)writeWish();
-  else if(s.won&&i===1)$('history').click();
+  else if(s.won&&i===1&&!$('history').hidden)$('history').click();
   else startStory();
   return
  }
@@ -1118,8 +1161,10 @@ function revealLetter(){
 }
 function writeWish(){
  if(!state.ready||letter.open)return;
+ if(!giftAvailable()){refreshSeason();return}
  library=false;options.replaceChildren();
- for(const id of [...giftOrder[chapter],writeOwn]){
+ const choices=giftOrder[chapter].filter(id=>!giftEvent.gifts||giftEvent.gifts.includes(gifts[id].name));
+ for(const id of [...choices,writeOwn]){
   const el=document.createElement('button');el.type='button';
   if(id===writeOwn){
    el.className='wish-custom';el.textContent='自己写一张心愿笺  ›'
@@ -1155,7 +1200,14 @@ function renderHistory(){
   text.textContent=r.note;remove.type='button';remove.textContent='移除本机记录';
   remove.onclick=()=>{
    if(!remove.dataset.armed){remove.dataset.armed='yes';remove.textContent='确认移除本机记录';return}
-   try{localStorage.setItem(historyKey,JSON.stringify(records().filter(row=>row.id!==r.id)));renderHistory()}
+   try{
+    localStorage.setItem(historyKey,JSON.stringify(records().filter(row=>row.id!==r.id)));
+    updateHistory();
+    if($('history').hidden){
+     if(shell.dataset.variant==='finish')finish('心愿已寄出。');
+     letter.close()
+    }else renderHistory()
+   }
    catch{warn.textContent='暂时无法移除，请稍后再试。'}
   };
   card.append(head,text,remove);historyList.append(card)
@@ -1164,7 +1216,7 @@ function renderHistory(){
  go.textContent='回到故事';go.onclick=()=>letter.close();
  historyList.append(go)
 }
-$('history').onclick=()=>{library=true;renderHistory();revealLetter()};
+$('history').onclick=()=>{if($('history').hidden)return;library=true;renderHistory();revealLetter()};
 
 window.visualViewport?.addEventListener('resize',fitLetter);
 window.visualViewport?.addEventListener('scroll',fitLetter);
@@ -1179,6 +1231,7 @@ closeNote.onclick=()=>{if(!pending)letter.close()};
 letter.querySelector('form').onsubmit=async event=>{
  event.preventDefault();
  if(pending||library||!state.ready)return;
+ if(!giftAvailable()){warn.textContent=Date.now()>=giftEnd?'这次寄心愿的时间已过。':'这次的心愿已经寄出啦。';return}
  const message=previewText();
  if(selection<0){warn.textContent='先挑一个喜欢的吧。';return}
  if(!message){warn.textContent='写下你的心愿吧。';note.focus();return}
@@ -1204,8 +1257,12 @@ letter.querySelector('form').onsubmit=async event=>{
   clearTimeout(timer);pending=sendNote.disabled=backNote.disabled=closeNote.disabled=false
  }
  if(sent){
+  // The receipt can be removed without making this same occasion available again.
+  sentHere=true;
+  try{localStorage.setItem(claimedKey,'1')}catch{}
   const stored=saveRecord(draftKey,message);letter.close();forgetNote();state.ready=false;twinkle=echo=pulse=clock;sprinkle({x:500,y:512});
-  finish(stored?'寄出啦，在「我的心愿」里可以回看。':'已寄出，本机未能保存记录。')
+  updateGift(false);updateHistory();
+  finish(stored?'寄出啦，在「我的心愿」里可以回看。':'已寄出，本机未能保存记录。',stored)
  }else{
   warn.textContent='还没收到投递回执，心愿仍在这里。请稍后重试。';sendNote.textContent='重新投递'
  }
@@ -1233,11 +1290,11 @@ canvas.addEventListener('keydown',e=>{
 function serveTea(t,sec,elapsed){
  const s=state,n=s.score,a=t-s.last,c=tea;
  const mixBatter=n===3?smooth(a/.85):0,serve=elapsed(10,.8),bite=elapsed(11,.95),last=elapsed(12,.92);
- c.card.visible=n<2||n>=13;
+ c.card.visible=n<2||(s.gift&&n>=13);
  c.card.position.set(n>=13?.37:1.63,n>=13?1.83+elapsed(12,1.2)*.38:1.32+.074*sin(sec*2),n>=13?.96:1.54);
  c.card.rotation.set(-.36,-.26,n>=13?-.205:.14);
  c.card.scale.setScalar(n>=13?1.22*smooth((a-.64)/.52):.87*(1-elapsed(0,.43)));
- c.gift.visible=n>=13;c.gift.position.set(-.37,.79,0);c.gift.scale.setScalar(smooth((a-.61)/.52));
+ c.gift.visible=s.gift&&n>=13;c.gift.position.set(-.37,.79,0);c.gift.scale.setScalar(smooth((a-.61)/.52));
  c.gift.rotation.y=.24*sin(sec*1.8);
  c.bowl.visible=n>0&&n<4;c.bowl.scale.setScalar(elapsed(0,.44));
  c.whisk.position.x=.58+.47*sin(mixBatter*5*pi);c.whisk.position.z=.52*cos(mixBatter*5*pi);
@@ -1260,6 +1317,9 @@ function serveTea(t,sec,elapsed){
  c.knife.visible=n===10&&a<.74;c.knife.position.set(-.74+.87*cut,2.78-1.16*sin(pi*cut),.73);
  c.knife.rotation.y=mix(-1.11,.18,cut);c.knife.rotation.x=-.23;
  c.plate.scale.set(1-.24*serve,1,1-.24*serve);
+ c.jamHeart.visible=!s.gift&&last>.87;
+ const reveal=smooth((a-.7)/.52);
+ c.jamHeart.scale.set(2.1*reveal,2.85*reveal,1);
  cakes.forEach(({piece,upper,jam,icing,toppers},j)=>{
   piece.visible=(n===0||n>=4&&t-s.starts[3]>=1.03)&&(j?last<.87:serve<1);
   icing.visible=n===0||n>=6;icing.scale.y=n===0?1:elapsed(5,.48);
@@ -1326,12 +1386,12 @@ function playPose(t,sec){
   b.star.visible=rise>0;b.star.position.set(-2.97*(1-rise),2.4+rise*2.62+sin(pi*rise)*1.13,.76*(1-rise));
   b.star.rotation.z=rise*TAU*ease+.092*sin(sec*2);
   const u=elapsed(7,.96);
-  b.snow.scale.set(1+u,.994-u*.94,1);b.gift.visible=u>0;b.gift.scale.setScalar(u);
+  b.snow.scale.set(1+u,.994-u*(s.gift ? .94 : .22),1);b.gift.visible=s.gift&&u>0;b.gift.scale.setScalar(u);
   b.gift.rotation.y=-.38-.18*sin(sec*1.4);
   if(n===7)arms[1].shoulder.rotation.z+=sin(pi*rise)*1.2
  }else{
   const b=midnight;
-  const count=elapsed(5,.61)+elapsed(6,.61)+elapsed(7,.77),mid=elapsed(8,.91);
+  const count=elapsed(5,.61)+elapsed(6,.61)+elapsed(7,.77),mid=s.gift?elapsed(8,.91):0;
   b.hour.rotation.z=.112*(1-count/3);b.second.rotation.z=(3-count)*TAU/12-TAU*elapsed(0,.61)*ease;
   b.tower.scale.setScalar(1-.593*mid);b.tower.position.set(1.01+2.39*mid,.31,1.565-.41*mid);
   b.gift.visible=mid>0;b.gift.position.y=.31+3.58*(1-mid);b.gift.rotation.y=-.17+.13*sin(sec*2);b.gift.scale.setScalar(1.411*mid);
@@ -1392,7 +1452,7 @@ function launch(shape,x,y,lag){
 function celebration(c,t){
  const s=state,age=t-s.last;
  festivalSky(c,t);
- if(s.ready||s.won){
+ if(s.ready){
   c.save();c.fillStyle='#ffe594';c.shadowBlur=6;c.shadowColor='#ffc764';
   for(let j=0;j<20;j++){
    const a=TAU*j/20+t*.32,r=145+26*sin(j*1.78+t*2);
@@ -1535,6 +1595,9 @@ window.addEventListener('pagehide',e=>{clearTimeout(releaseTimer);if(e.persisted
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();useStill()});
 resize();startStory();refreshSeason();
 window.addEventListener('pageshow',refreshSeason);
+window.addEventListener('storage',e=>{
+ if(e.key===historyKey||e.key===claimedKey||e.key===null)refreshSeason()
+});
 document.addEventListener('visibilitychange',refreshSeason);
 letter.addEventListener('close',refreshSeason);
 frame=requestAnimationFrame(loop);
