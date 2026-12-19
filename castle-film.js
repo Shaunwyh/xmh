@@ -266,7 +266,7 @@ export function mountFilm({player,audio,reader,position,duration,seekTo,play,tog
   const content=player.querySelector('.player-content');
   const viewport=window.visualViewport;
   const sheets=['speed-sheet','volume-sheet','mode-sheet'].map(get);
-  let active=false, index=-1, broken=false, dragging=null, changeFrame=0, settle=0;
+  let videoPlayed=false,active=false, index=-1, broken=false, dragging=null, changeFrame=0, settle=0;
   const visible=()=>active && player.open && !document.hidden && !broken && screen.offsetWidth>0;
   // A WebView can resize its visible area independently of the layout viewport.
   // Reserve the actual header, controls and safe-area padding before sizing the frame.
@@ -339,16 +339,28 @@ export function mountFilm({player,audio,reader,position,duration,seekTo,play,tog
     }
     return true;
   };
+  function showCover(){
+    if(!cover.hasAttribute('src')){
+      cover.src=base+'cover.jpg';
+      video.poster=cover.src;
+    }
+  }
   function preload(){
     if(video.hasAttribute('src'))return;
-    cover.src=base+'cover.jpg';video.poster=cover.src;
+    showCover();
     video.muted=true;video.defaultMuted=true;video.playsInline=true;
-    video.preload='metadata';video.src=base+'scene.mp4';video.load();
+    video.preload='metadata';video.src=base+'scene.mp4';
+  }
+  function preparePreview(){
+    if(!overview || overview.hasAttribute('src'))return;
     overview.decoding='async';overview.fetchPriority='low';
-    if(chapters!==dream)overview.src=base+'overview.jpg';
+    overview.src=base+'overview.jpg';
+  }
+  function chapterPictures(){
     rows.forEach((r,i)=>{
       const img=r.querySelector('img');
-      img.loading='lazy';if(chapters===dream)img.fetchPriority='low';img.src=base+'part-'+pad(i)+'.jpg';
+      if(img.hasAttribute('src'))return;
+      img.loading='lazy';img.fetchPriority='low';img.src=base+'part-'+pad(i)+'.jpg';
     });
   }
   function reveal(force=false){
@@ -362,14 +374,16 @@ export function mountFilm({player,audio,reader,position,duration,seekTo,play,tog
     tab.setAttribute('aria-pressed',String(on));
     modes.querySelectorAll('button[data-reading]').forEach(b=>b.setAttribute('aria-pressed',String(!on&&b.dataset.reading===player.dataset.reading)));
     if(active)layout();
-    if(on)reveal(true); else if(active)requestAnimationFrame(()=>refreshReader(position(),true));
+    if(on){chapterPictures();reveal(true)} else if(active)requestAnimationFrame(()=>refreshReader(position(),true));
   }
   function useFilm(next){
     clearTimeout(settle);
     video.pause();
     video.removeAttribute('src');
-    video.removeAttribute('poster');
+    video.removeAttribute('poster');cover.removeAttribute('src');
     video.load();
+    videoPlayed=false;
+    screen.classList.remove('film-pending');
     broken=false;player.classList.remove('film-failed');
     tip.hidden=preview.hidden=stamp.hidden=cover.hidden=start.hidden=true;
     delete preview.dataset.frame;
@@ -439,7 +453,7 @@ export function mountFilm({player,audio,reader,position,duration,seekTo,play,tog
     rows.forEach(b=>b.removeAttribute('aria-current'));
     player.classList.toggle('has-film',active);defaultView();
     head.textContent=active?track.title:title;rail.step=active?String(1/fps):'.1';
-    if(active){audio.preload='metadata';display(position());resize()}
+    if(active){display(position());resize()}
     else {audio.preload='none';video.pause()}
     requestAnimationFrame(sync);
   }
@@ -499,20 +513,28 @@ export function mountFilm({player,audio,reader,position,duration,seekTo,play,tog
       bypassWait=true;
       resumeWait();
       notify('动画加载较慢，先播放原声。');
-    },30000);
+    },4500);
   }
   function sync(){
     if(!visible()){video.pause();if(holding)resumeWait();return}
+    showCover();
+    // Browsing a link, reading subtitles or pausing doesn't start a video transfer.
+    if(!video.hasAttribute('src') && audio.paused && !holding){
+      cover.hidden=start.hidden=false;
+      display(position());
+      return;
+    }
     preload();
     if(dragging)return;
     const t=position();
     const dreamActive=chapters===dream;
-    if(dreamActive&&!bypassWait&&!audio.paused&&!audio.ended&&!audio.seeking&&audio.readyState>=2
+    if(dreamActive&&videoPlayed&&!bypassWait&&!audio.paused&&!audio.ended&&!audio.seeking&&audio.readyState>=2
         &&(video.seeking||video.readyState<2||Math.abs(t-video.currentTime)>.28))waitForFrame();
     const paused=audio.paused||audio.ended;
-    if(!paused&&!dreamActive)ensureMap(Math.floor(t/120));
     display(t);
-    cover.hidden=!(t<.01&&paused);start.hidden=cover.hidden||holding;
+    cover.hidden=video.readyState>=2 && !(t<.01&&paused);
+    start.hidden=cover.hidden||holding||!paused;
+    screen.classList.toggle('film-pending',!paused && !videoPlayed && video.readyState<2);
     if(holding&&!stamp.hidden)stamp.textContent='正在缓冲 · '+clock(t);
     if(paused||audio.seeking||audio.readyState<2)video.pause();
     if(!video.readyState || video.seeking)return;
@@ -524,16 +546,16 @@ export function mountFilm({player,audio,reader,position,duration,seekTo,play,tog
       if(video.readyState>=2){preview.hidden=true;resumeWait()}
       return;
     }
-    if(dreamActive&&!paused&&video.readyState>=3){
-      bypassWait=false;
-      // The browser needs both media streams before it needs scrub previews.
-      if(!overview.hasAttribute('src'))overview.src=base+'overview.jpg';
-      if(overview.naturalWidth&&video.readyState===4)ensureMap(Math.floor(t/120));
-    }
+    if(dreamActive&&!paused&&video.readyState>=3)bypassWait=false;
     preview.hidden=true; follow();
     // Small hardware-clock differences should never cause a visible seek.
     if(!paused&&!video.paused && Math.abs(diff)>.025)video.playbackRate=audio.playbackRate*(diff>0?1.035:.965);
   }
+  video.addEventListener('playing',()=>{
+    if(!active||video.readyState<2)return;
+    videoPlayed=true;screen.classList.remove('film-pending');
+    cover.hidden=start.hidden=true;
+  });
   video.addEventListener('loadedmetadata',()=>{if(visible())seekPicture(dragging?.target??position())});
   video.addEventListener('seeked',()=>{
     if(holding){sync();return}
@@ -567,6 +589,7 @@ export function mountFilm({player,audio,reader,position,duration,seekTo,play,tog
     return clamp((e.clientX-r.left-8)/Math.max(1,r.width-16)*duration());
   }
   function hover(t,r){
+    preparePreview();
     if(!thumb(poster,t))return;
     label.textContent=clock(t)+'  '+chapters[cut(t)].name;
     tip.hidden=false;
@@ -586,7 +609,7 @@ export function mountFilm({player,audio,reader,position,duration,seekTo,play,tog
     const d=dragging,dx=e.clientX-d.x;
     if(!d.moved){
       if(d.kind==='picture'&&Math.abs(dx)<4)return;
-      d.moved=true;cancelWait();
+      d.moved=true;cancelWait();preparePreview();
       audio.pause();video.pause();player.classList.add('film-scrub');
     }
     const raw=d.kind==='bar'?progressAt(e,d.r):d.from+dx/d.r.width*18;
@@ -598,7 +621,7 @@ export function mountFilm({player,audio,reader,position,duration,seekTo,play,tog
     e.preventDefault();const el=e.currentTarget;
     el.focus({preventScroll:true});el.setPointerCapture(e.pointerId);
     const from=position();
-    if(kind==='bar'||chapters!==dream)ensureMap(Math.floor(from/120));
+    if(kind==='bar'){preparePreview();ensureMap(Math.floor(from/120))}
     dragging={id:e.pointerId,el,kind,x:e.clientX,r:el.getBoundingClientRect(),from,target:from,moved:false,resume:!audio.paused||holding};
     moveDrag(e);
   }

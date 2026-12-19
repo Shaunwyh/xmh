@@ -219,3 +219,53 @@
  #night-letter .wish-options span{font-size:13px;letter-spacing:0}
  #night-letter .wish-swatches{margin:2px 0 5px}#night-letter .wish-privacy{margin:9px 0}
 }
+
+/* Paper moon: no WebGL, sounds, timers to beat or continuous JS rendering. */
+.night-lullaby{position:absolute;inset:0;isolation:isolate;--quilt-top:#ffd4cd;--quilt-base:#c47593}
+.night-lullaby .moon-sky{display:block;width:100%;height:100%;transition:filter 1.1s}
+.moon-window{fill:#ffda96;transition:fill 1s}
+.moon-aura,.moon-lamp-glow,.moon-awake,.moon-drowsy,.moon-yawn,.moon-smile{transition:opacity .65s}
+.moon-head{transform-origin:50% 54%;transition:transform .65s}
+.moon-quilt{opacity:0;transform:translateY(65px);transition:opacity .46s,transform .75s ease-out}
+.moon-drowsy,.moon-smile{opacity:0}
+.night-game .moon-star,.night-game .moon-lamp{position:absolute;display:grid;place-items:center;width:15%;min-width:44px;min-height:44px;aspect-ratio:1;translate:-50% -50%;border-radius:50%}
+.night-game .moon-star{transition:left .55s,top .55s,scale .55s,rotate .6s;z-index:2}
+.moon-star svg{width:66%;filter:drop-shadow(0 0 7px #ffd876aa);animation:moon-bob 3.8s ease-in-out infinite}
+.moon-star.star-0{left:18%;top:42%}
+.moon-star.star-1{left:82%;top:37%}
+.moon-star.star-2{left:75%;top:58%}
+.moon-star.star-1 svg{animation-delay:-1.4s}
+.moon-star.star-2 svg{animation-delay:-2.8s}
+.moon-star.collected{scale:.39;rotate:360deg;pointer-events:none}
+.moon-star.collected svg{animation:none}
+.star-0.collected{left:43%;top:37.2%}
+.star-1.collected{left:49.5%;top:35%}
+.star-2.collected{left:56%;top:34.3%}
+.night-game .moon-lamp{left:50%;top:87%;z-index:2}
+.moon-lamp:disabled{pointer-events:none}
+.night-game[data-chapter="1"] .night-heading{top:11%}
+.night-game[data-chapter="1"] .night-instruction{font-size:clamp(14px,4.1cqw,19px);letter-spacing:.01em}
+.night-game[data-chapter="1"] .night-steps{max-width:105px}
+.night-game[data-chapter="1"] .night-row button{font-weight:500;box-shadow:0 2px 0 #ab805a,inset 0 0 0 3px #fff8e363}
+.night-game[data-blanket="milk"] .night-lullaby{--quilt-top:#fff6d6;--quilt-base:#8daed4}
+.night-game[data-step="5"] :is(.moon-awake,.moon-yawn){opacity:0}
+.night-game:is([data-step="2"],[data-step="5"]) .moon-drowsy{opacity:1}
+.night-game[data-step="2"] .moon-awake{opacity:0}
+.night-game[data-step="5"] .moon-smile{opacity:1}
+.night-game[data-blanket] .moon-quilt{transform:none;opacity:1}
+.night-game[data-blanket][data-step="4"] .moon-lamp-glow{animation:moon-glow 2.8s ease-in-out infinite}
+.night-game[data-step="5"] .moon-sky{filter:brightness(.67)}
+.night-game[data-step="5"] .moon-window{fill:#242851}
+.night-game[data-step="5"] :is(.moon-lamp-glow,.moon-aura){opacity:.13}
+.night-game[data-step="5"] .moon-head{transform:translateY(3px)}
+.night-game[data-step="5"] .moon-star{opacity:.65}
+.night-game .night-row[data-variant="sleep"] button{color:#efdab1;background:#f4d6990d;border-color:#e8c69970;box-shadow:none;max-width:72%}
+.night-game[aria-busy=true] .night-heading:after{content:'正在布置城堡…';font-size:12px}
+@keyframes moon-bob{50%{transform:translateY(-4px) rotate(-6deg)}}
+@keyframes moon-glow{50%{opacity:.65}}
+@media(prefers-reduced-motion:reduce){.night-lullaby *{animation:none!important}}
+
+.night-game .moon-star.collected:disabled{opacity:1}
+.night-game[data-chapter="1"] .night-row[data-variant="choice"] .night-extra:first-of-type{background:linear-gradient(#ffe1db,#ffb7ac);color:#703443;border-color:#ffe8d1}
+.night-game[data-chapter="1"] .night-row[data-variant="choice"] .night-extra:last-child{background:linear-gradient(#fffbef,#e0e9fa);color:#374060;border-color:#fff5dd}
+.night-game[data-chapter="1"] .night-instruction{min-height:3em;text-wrap:balance}

@@ -252,3 +252,37 @@ button:not(:disabled):active{transform:scale(.96)}
   .album .book-chapter-copy{min-height:112px}
   .album .book-navigation{padding-block:4px 10px}
 }
+
+/* The moon only spins while an actual resource is pending. */
+#castle-boot,#castle-adventure,.reader-loading{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:14px;font:500 14px/1.55 'PingFang SC',system-ui,sans-serif;letter-spacing:.04em;
+}
+#castle-boot{position:fixed;inset:0;z-index:100;background:var(--bg);color:var(--text)}
+#castle-boot ~ :is(.app-shell,.mini-player){visibility:hidden}
+#castle-adventure{aspect-ratio:1/.99;border-radius:26px;background:#192447;color:#ffe4b0}
+.castle-loader,#film-screen.film-pending::after{
+  content:'';width:28px;height:28px;display:inline-block;border-radius:50%;
+  box-shadow:inset 7px -4px 0 currentColor;
+  animation:castle-turn 1.6s ease-in-out infinite;
+}
+#castle-boot[data-failed] i{display:none}
+#castle-boot button:not([hidden]),#castle-adventure button,.reader-loading button{
+  padding:10px 21px;border:1px solid currentColor;border-radius:2em;font-size:14px;
+}
+#castle-boot button[hidden]{display:none}
+#player-reader:has(.reader-loading){padding:0;mask-image:none;-webkit-mask-image:none}
+.reader-loading{min-height:100%;gap:7px;text-align:center;font-size:13px}
+.reader-loading progress{width:min(64%,185px);height:5px;accent-color:var(--accent)}
+#film-screen.film-pending::after{position:absolute;inset:0;margin:auto;color:#ffe3a5;pointer-events:none;filter:drop-shadow(0 1px 4px #192447)}
+.player-progress{position:relative}
+#audio-status{position:absolute;bottom:0;left:50%;transform:translateX(-50%);font-size:11px;color:var(--text);white-space:nowrap}
+:is(#play,#player-play)[aria-busy=true]{position:relative}
+:is(#play,#player-play)[aria-busy=true]::after{
+  content:'';position:absolute;inset:3px;border-radius:50%;border:2px solid transparent;
+  border-top-color:currentColor;border-right-color:currentColor;animation:castle-turn 1s linear infinite;pointer-events:none
+}
+@keyframes castle-turn{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){
+  .castle-loader,#film-screen.film-pending::after,:is(#play,#player-play)[aria-busy=true]::after{animation:none}
+}

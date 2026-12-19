@@ -2,7 +2,7 @@
 
 ## 当前状态
 
-产品是「迷湖公主的蛋糕城堡」，正式地址 <https://shaunwyh.github.io/xmh/>。首页和播放器使用 `castle-39-desktop`，玻璃质感层使用 `castle-glass.css?v=glass-5`，内容资源版本为 `castle-37-moonlit-20261215`，共享弹窗沿用 `castle-38-player-footer`。桌面端的时间和拖动进度条位于底部迷你播放器，手机端沿用原有进度提示。最新音频为故事 42《月下惊鸿影疑似画中仙》，id `moonlit-princess`。
+产品是「迷湖公主的蛋糕城堡」，正式地址 <https://shaunwyh.github.io/xmh/>。当前为 `castle-41-moon`。目录版本由维护脚本计算。桌面端的时间和拖动进度条位于底部迷你播放器，手机端沿用原有进度提示。最新音频为故事 42《月下惊鸿影疑似画中仙》，id `moonlit-princess`。
 
 内容库有 45 份 MP3、9,913 段 cues；原音频约 799 MB，项目工作文件约 817 MB。内容清单及每份原音频的 SHA-256 在 `docs/content-catalog.json`。
 
@@ -10,19 +10,12 @@
 
 ```text
 index.html
-  ├─ library-data.js → window.CASTLE_LIBRARY
-  ├─ player-app.js
-  │   ├─ HTMLAudioElement → timeupdate → 当前 cue → 跟随滚动
-  │   ├─ castle-time.js → 时间显示 / 6 小时内「新」
-  │   └─ castle-dialogs.js → 共享弹窗锁与滚动恢复
-  └─ castle-book.js
-      ├─ vendor/three.module.js → Three.js r170
-      ├─ castle-book-stories.js → 6 本独立书，40 幕
-      ├─ castle-book-ui.js → 切书 / 翻页 / 阅读记录
-      │   ├─ castle-clock.js → 北京时间 / 02:00–05:00 催睡
-      │   └─ castle-dialogs.js → 同一个共享模块
-      ├─ castle-book-scenes.js → 星灯 / 雨 / 蛋糕 / 花园道具
-      └─ castle-book-motion.js → 40 幕独立动作 / 分层纸偶姿态 / 道具联动
+  ├─ library-index.js → window.CASTLE_LIBRARY（轻量目录，非完整字幕）
+  └─ player-app.js → 打开播放器才请求 cues/{id}.json，开始播放才取音视频
+      ├─ castle-film.js → 动画和章节，拖动时才加载预览地图
+      ├─ castle-time.js / castle-dialogs.js → 日期、标记与弹窗
+      └─ castle-night.js → 只在首页可见时加载，平日为「迷湖公主，晚安」
+          └─ castle-season.js → 仅节日需要的 Three.js 场景
 ```
 
 这是代码调用索引，非新增业务流程。
@@ -80,7 +73,7 @@ index.html
 
 没有接入微信公众号 JS-SDK 签名后端。静态 OG 等元信息已正确设置，仍不能保证所有微信版本都生成指定卡片，已有聊天卡片还可能被微信缓存。网页也不能强制关闭微信原生返回/前进工具栏。
 
-变更 `index.html` 后运行 `sync-share-pages`；它同步 body，不覆盖专属 head。若改 head 中的共用 CSS/字体/图标引用或版本，还要同步对应 head。模块查询参数属于模块身份，共用弹窗模块必须保持统一版本。
+变更 `library-data.js` 或 `index.html` 后运行 `sync-share-pages`；它生成 `library-index.js` 和 `cues/*.json`，按内容计算版本并同步 body，不覆盖专属 head。若改 head 中的共用 CSS/字体/图标引用或版本，还要同步对应 head。模块查询参数属于模块身份，共用弹窗模块必须保持统一版本。
 
 ## 本地开发和发布
 

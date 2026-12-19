@@ -1,5 +1,5 @@
 import {showDialog} from './castle-dialogs.js?v=castle-38-player-footer';
-import {hasFilm, mountFilm} from './castle-film.js?v=castle-films-dream-2';
+import {hasFilm, mountFilm} from './castle-film.js?v=moon-1';
 import {isRecentUpload, formatLibraryTimestamp, RECENT_UPLOAD_MS} from './castle-time.js?v=castle-19';
 
 (() => {
@@ -43,7 +43,7 @@ import {isRecentUpload, formatLibraryTimestamp, RECENT_UPLOAD_MS} from './castle
   const isNew = t => isRecentUpload(t.publishedAt);
   const badge = () => {const b=document.createElement('span');b.className='new-badge';b.textContent='新';b.setAttribute('aria-label','上传未满6小时');return b;};
   const notify = text => {$('toast').textContent=text;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(() => $('toast').hidden=true,4000);};
-  if (!tracks.length) {notify('内容未能加载，请刷新后重试。');return;}
+  if (!tracks.length) {window.castleLoadError();return;}
   const eligible = () => tracks.filter(t => (category==='all'||t.category===category) && (!query||(t.title+' '+(t.category==='letter'?'letter':'故事')+' '+String(t.sequence).padStart(2,'0')).toLowerCase().includes(query))).sort((a,b) => {
     if(sort==='sequence')return a.category===b.category?a.sequence-b.sequence:a.category==='letter'?-1:1;
     return (Date.parse(a.fileTimestamp)-Date.parse(b.fileTimestamp))*(sort==='newest'?-1:1) || a.id.localeCompare(b.id);
@@ -84,9 +84,66 @@ import {isRecentUpload, formatLibraryTimestamp, RECENT_UPLOAD_MS} from './castle
     });
   }
   function titleFor(id) {$(id).textContent=current.title;if(isNew(current))$(id).append(badge());}
+  // A closed reader needs no transcript. Keep up to three recently viewed
+  // transcripts in memory; the browser caches the versioned files separately.
+  const transcripts = new Map();
+  let cueRequest, displayedTrack, cues = [];
+  function resetReader() {
+    cueRequest?.abort(); cueRequest=null; displayedTrack=null;
+    reader.replaceChildren(); reader.removeAttribute('aria-busy');
+    reader.scrollTop=0; cues=[]; cueElements=[]; activeCue=-1;
+  }
+  async function loadReader() {
+    const track=current;
+    if(!player.open || displayedTrack===track || cueRequest)return;
+    const show = data => {
+      transcripts.delete(track.id);
+      transcripts.set(track.id,data);
+      if(transcripts.size>3)transcripts.delete(transcripts.keys().next().value);
+      displayedTrack=track; cues=data;
+      renderReader();refreshReader(playbackPosition(),true);
+    };
+    if(transcripts.has(track.id)){show(transcripts.get(track.id));return}
+    const request=cueRequest=new AbortController();
+    const status=document.createElement('div');
+    status.className='reader-loading';
+    status.innerHTML='<i class="castle-loader" aria-hidden="true"></i><span role="status">正在加载字幕…</span><progress aria-label="字幕加载进度" hidden></progress>';
+    reader.replaceChildren(status); reader.setAttribute('aria-busy','true');
+    const meter=status.querySelector('progress'), label=status.querySelector('span');
+    const timeout=setTimeout(()=>request.abort(),20000);
+    try {
+      const res=await fetch(new URL(track.cueURL,document.baseURI),{signal:request.signal});
+      if(!res.ok)throw new Error('Subtitle HTTP '+res.status);
+      let data;
+      if(res.body?.getReader && track.cueBytes){
+        // Streams yield decompressed bytes. HTTP Content-Length can be gzipped.
+        const stream=res.body.getReader(), decoder=new TextDecoder();
+        let text='', received=0;
+        meter.max=track.cueBytes;
+        for(;;){
+          const {done,value}=await stream.read();
+          if(done)break;
+          received+=value.byteLength;
+          text+=decoder.decode(value,{stream:true});
+          meter.hidden=false;meter.value=received;
+          label.textContent='正在加载字幕 · '+Math.min(100,Math.floor(received*100/track.cueBytes))+'%';
+        }
+        data=JSON.parse(text+decoder.decode());
+      } else data=await res.json();
+      if(!Array.isArray(data)||!data.length)throw new Error('Empty transcript');
+      if(cueRequest===request && current===track && player.open)show(data);
+    } catch {
+      if(cueRequest!==request || current!==track)return;
+      status.innerHTML='<span role="status">字幕没加载好，仍可播放音频</span><button type="button">重试字幕</button>';
+      status.querySelector('button').onclick=loadReader;
+    } finally {
+      clearTimeout(timeout);
+      if(cueRequest===request){cueRequest=null;reader.removeAttribute('aria-busy')}
+    }
+  }
   function renderReader() {
     reader.replaceChildren();cueElements=[];activeCue=-1;let previous,paragraph;
-    for(const [i,cue] of (current.cues||[]).entries()) {
+    for(const [i,cue] of cues.entries()) {
       if(cue.paragraph!==previous||!paragraph){paragraph=document.createElement('div');paragraph.className='reader-paragraph'+(cue.style==='note'?' reader-note':'');reader.append(paragraph);previous=cue.paragraph;}
       const line=document.createElement('button');line.type='button';line.className='reader-cue'+(cue.style==='closing'?' closing-cue':'');line.textContent=cue.text;line.dataset.cue=i;
       line.setAttribute('aria-label',format(cue.start)+'，'+cue.text+'，从这里播放');
@@ -101,7 +158,7 @@ import {isRecentUpload, formatLibraryTimestamp, RECENT_UPLOAD_MS} from './castle
     reader.scrollTo({top:Math.max(0,top),behavior:motion.matches||!smooth?'auto':'smooth'});
   }
   function refreshReader(t,force=false) {
-    const cues=current?.cues||[];let lo=0,hi=cues.length-1,index=0;
+    if(!cues.length)return;let lo=0,hi=cues.length-1,index=0;
     while(lo<=hi){const mid=(lo+hi)>>1;if(cues[mid].start<=t+.03){index=mid;lo=mid+1;}else hi=mid-1;}
     if(index!==activeCue||force){cueElements[activeCue]?.classList.remove('active');cueElements[activeCue]?.removeAttribute('aria-current');activeCue=index;const line=cueElements[index];if(line){line.classList.add('active');line.setAttribute('aria-current','true');if(following||force)scrollCurrent(!force);}}
   }
@@ -112,7 +169,8 @@ import {isRecentUpload, formatLibraryTimestamp, RECENT_UPLOAD_MS} from './castle
       film=mountFilm({player,audio,reader,position:playbackPosition,duration,seekTo,play,togglePlay,refreshReader,setReading,notify});
     }
     film?.setTrack(current);
-    renderReader();for(const id of ['mini-title','player-title'])titleFor(id);
+    resetReader(); if(player.open)loadReader();
+    for(const id of ['mini-title','player-title'])titleFor(id);
     const mark=String(current.sequence).padStart(2,'0');$('mini-cover').innerHTML=current.category==='letter'?icon('letter'):mark;$('player-mark').innerHTML=current.category==='letter'?icon('letter'):mark;
     $('player-category').textContent=current.category==='letter'?'letter 💌合集':'故事合集 · '+mark;$('player-date').textContent=date(current);
     if('mediaSession' in navigator && 'MediaMetadata' in window)navigator.mediaSession.metadata=new MediaMetadata({title:current.title,artist:'迷湖公主的蛋糕城堡',album:current.category==='letter'?'letter 💌合集':'故事合集'});
@@ -133,9 +191,12 @@ import {isRecentUpload, formatLibraryTimestamp, RECENT_UPLOAD_MS} from './castle
   }
   function select(t,reset=false) {
     if(current?.id===t.id&&!reset)return;
-    if(current){persist();audio.pause();}current=t;
+    if(current){persist();audio.pause();}
+    setBuffering(false);
+    if(audio.hasAttribute('src')){audio.removeAttribute('src');audio.load()}
+    current=t;
     const remembered=reset?0:Number(positions[t.id])||0;position=remembered>=t.duration-2?0:Math.max(0,Math.min(remembered,t.duration));pendingSeek=position;
-    if(!queue.includes(t.id))queue=eligible().map(t=>t.id);audio.src=t.audio;audio.load();audio.playbackRate=speed;updateCurrent();updatePlay();
+    if(!queue.includes(t.id))queue=eligible().map(t=>t.id);audio.playbackRate=speed;updateCurrent();updatePlay();
     if(player.open&&location.hash.startsWith('#listen='))history.replaceState(history.state,'','#listen='+encodeURIComponent(current.id));persist();
   }
   function seekTo(t) {
@@ -144,11 +205,33 @@ import {isRecentUpload, formatLibraryTimestamp, RECENT_UPLOAD_MS} from './castle
   }
   async function play() {
     const requested=current.id;$('toast').hidden=true;
-    if(audio.error){position=playbackPosition();pendingSeek=position;audio.load();}else if(audio.ended)seekTo(0);
+    if(!audio.hasAttribute('src')){audio.src=current.audio;audio.playbackRate=speed}
+    else if(audio.error){position=playbackPosition();pendingSeek=position;audio.load();}else if(audio.ended)seekTo(0);
     if (volume !== 1 || volumeGain) enableWebVolume();
     if(film?.isWaiting()){film.sync();return}
-    film?.prime();
-    try{await audio.play();}catch(e){film?.sync();if(e.name!=='AbortError'&&requested===current.id)notify('音频暂时无法播放，请再点一次播放。');}
+    try{
+      const starting=audio.play();
+      if(audio.readyState<3)setBuffering(true);
+      film?.prime();
+      await starting;
+    }catch(e){
+      if(requested!==current.id || e.name==='AbortError')return;
+      setBuffering(false);film?.sync();notify('音频暂时无法播放，请再点一次播放。');
+    }
+  }
+  function setBuffering(busy) {
+    for(const button of [$('play'),$('player-play')]){
+      if(busy)button.setAttribute('aria-busy','true');
+      else button.removeAttribute('aria-busy');
+    }
+    document.body.classList.toggle('audio-buffering',busy);
+    $('audio-status').textContent=busy?'正在缓冲…':'';
+  }
+  for(const name of ['waiting','seeking','stalled']){
+    audio.addEventListener(name,()=>{if(!audio.paused&&audio.readyState<3)setBuffering(true)});
+  }
+  for(const name of ['playing','canplay','ended','pause','error','emptied']){
+    audio.addEventListener(name,()=>setBuffering(false));
   }
   function pausePlayback() {
     if(film?.isWaiting()){film.cancelWait();updatePlay();film.sync()}
@@ -178,9 +261,11 @@ import {isRecentUpload, formatLibraryTimestamp, RECENT_UPLOAD_MS} from './castle
   }
   function openPlayer(push=true) {
     if(!player.open){if(push&&!location.hash.startsWith('#listen='))history.pushState({castlePlayer:true},'','#listen='+encodeURIComponent(current.id));showDialog(player);document.body.classList.add('player-open');}
+    loadReader();
     requestAnimationFrame(()=>refreshReader(playbackPosition(),true));
   }
   player.addEventListener('close',() => {
+    if(!player.open){if(cueRequest)resetReader();showHome()}
     document.body.classList.remove('player-open');if(closingFromHistory){closingFromHistory=false;return;}
     if(location.hash.startsWith('#listen=')){if(history.state?.castlePlayer)history.back();else history.replaceState(null,'',location.pathname+location.search);}
   });
@@ -311,9 +396,23 @@ import {isRecentUpload, formatLibraryTimestamp, RECENT_UPLOAD_MS} from './castle
       if (volumeGain && !audio.paused) enableWebVolume();
     }
   });window.addEventListener('pagehide',persist);
+  // A shared story can be opened and played without requesting the home game.
+  let homeRequested=false;
+  function showHome(){
+    if(player.open || homeRequested)return;
+    homeRequested=true;
+    import('./castle-night.js?v=moon-1').catch(()=>{
+      const slot=$('castle-adventure');
+      if(!slot)return;
+      slot.innerHTML='<span>城堡暂时没打开，故事仍可听。</span><button type="button">重新加载</button>';
+      slot.querySelector('button').onclick=()=>location.reload();
+    });
+  }
   const letters=tracks.filter(t=>t.category==='letter').length,stories=tracks.length-letters,minutes=Math.round(tracks.reduce((sum,t)=>sum+t.duration,0)/60);
   document.querySelector('.album-caption>span').textContent=letters+' 封信件 · '+stories+' 个故事';$('total-duration').textContent=Math.floor(minutes/60)+' 小时 '+minutes%60+' 分钟';
   document.querySelectorAll('[data-category]>span').forEach(span=>span.textContent=span.parentElement.dataset.category==='all'?tracks.length:span.parentElement.dataset.category==='letter'?letters:stories);
   queue=eligible().map(t=>t.id);const linked=location.hash.startsWith('#listen=')?linkedTrack():null,shared=sharedStoryId?tracks.find(t=>t.id===sharedStoryId):null;
   select(linked||shared||tracks.find(t=>t.id===saved.current)||eligible()[0]);resetShuffle();updateSort();updateSpeed();updateVolume();setReading(reading);render();updateMode();updatePlay();refreshFreshness();if(linked||shared)openPlayer(false);
+  else showHome();
+  $('castle-boot').remove();
 })();

@@ -56,25 +56,66 @@ class Metadata(HTMLParser):
             self.resources.append(a['href'])
 
 
+def runtime_library(tracks, check_only=False):
+    """Keep library-data.js as the authoring source, not a browser dependency."""
+    def write(path, data):
+        if path.exists() and path.read_bytes() == data:
+            return
+        if check_only:
+            raise ValueError(f'Stale runtime data: {path.name}. Run sync-share-pages.')
+        path.parent.mkdir(exist_ok=True)
+        path.write_bytes(data)
+
+    def encode(obj):
+        return json.dumps(obj, ensure_ascii=False, separators=(',', ':')).encode('utf-8')
+
+    out = []
+    for track in tracks:
+        ident = track['id']
+        if not re.fullmatch('[a-z0-9-]+', ident):
+            raise ValueError('Invalid track id: ' + ident)
+        data = encode(track['cues'])
+        version = hashlib.sha256(data).hexdigest()[:16]
+        name = 'cues/' + ident + '.json'
+        write(ROOT / name, data)
+        brief = {k: track[k] for k in ('id', 'title', 'category', 'sequence', 'duration',
+                                       'audio', 'fileTimestamp', 'publishedAt')}
+        brief.update(cueURL=name + '?v=' + version, cueBytes=len(data))
+        out.append(brief)
+    script = b'window.CASTLE_LIBRARY = ' + encode(out) + b';\n'
+    write(ROOT / 'library-index.js', script)
+    return 'library-index.js?v=' + hashlib.sha256(script).hexdigest()[:16]
+
+
 def sync_share_pages(check_only=False):
-    app = (ROOT / 'index.html').read_text(encoding='utf-8')
+    tracks = library()
+    runtime = runtime_library(tracks, check_only)
+    main = ROOT / 'index.html'
+    app = main.read_text(encoding='utf-8')
     body = app[app.index('<body>'):]
+    body, count = re.subn(r'library-(?:index|data)\.js\?v=[\w-]+', runtime, body)
+    if count != 1:
+        raise ValueError('Expected a single runtime index script')
     changed = []
-    for track in library():
-        path = ROOT / 'share' / track['id'] / 'index.html'
+    for path in [main] + [ROOT / 'share' / t['id'] / 'index.html' for t in tracks]:
         old = path.read_text(encoding='utf-8')
         new = old[:old.index('<body>')] + body
         if old != new:
-            changed.append(track['id'])
+            changed.append(str(path.relative_to(ROOT)))
             if not check_only:
                 path.write_text(new, encoding='utf-8')
     if check_only and changed:
-        raise ValueError('Share bodies differ: ' + ', '.join(changed))
-    print(('Checked' if check_only else 'Synchronized') + ' share bodies; changed: ' + str(len(changed)))
+        raise ValueError('Stale pages: ' + ', '.join(changed))
+    print(('Checked' if check_only else 'Synchronized') + ' runtime library and pages; changed: ' + str(len(changed)))
 
 
-def check():
+def check(skip_audio=False):
     tracks = library()
+    if skip_audio:
+        records = json.loads((ROOT / 'docs/content-catalog.json').read_text(encoding='utf-8'))['tracks']
+        catalog_entries = {r['id']: r for r in records}
+        if set(catalog_entries) != {t['id'] for t in tracks}:
+            raise ValueError('Update the audio catalog before checking a sparse checkout')
     ids = set()
     audio = set()
     sequences = set()
@@ -94,7 +135,12 @@ def check():
         ids.add(ident)
         audio.add(track['audio'])
         sequences.add((track['category'], track['sequence']))
-        local_file(track['audio'])
+        if skip_audio:
+            record = catalog_entries[ident]
+            if any(record[k] != track[k] for k in ('audio', 'title', 'sequence', 'duration')) or record['cueCount'] != len(track['cues']):
+                raise ValueError('Catalog mismatch: ' + ident)
+        else:
+            local_file(track['audio'])
         for field in ('fileTimestamp', 'publishedAt'):
             if datetime.fromisoformat(track[field]).utcoffset() is None:
                 raise ValueError('Timestamp needs timezone: ' + ident + ' / ' + field)
@@ -132,7 +178,7 @@ def check():
     sync_share_pages(check_only=True)
     print(json.dumps({'tracks': len(tracks), 'letters': sum(t['category'] == 'letter' for t in tracks),
                       'stories': sum(t['category'] == 'story' for t in tracks),
-                      'audioFiles': len(audio), 'cues': sum(len(t['cues']) for t in tracks),
+                      'audioFiles': 'skipped; catalog only' if skip_audio else len(audio), 'cues': sum(len(t['cues']) for t in tracks),
                       'sharePages': len(shared), 'standaloneSRT': len(tracks) - len(warnings),
                       'note': 'Static checks only. Missing standalone SRT is expected for older entries; all cues live in library-data.js.'},
                      ensure_ascii=False, indent=2))
@@ -241,7 +287,8 @@ class RangeHandler(SimpleHTTPRequestHandler):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest='command', required=True)
-    sub.add_parser('check')
+    sub.add_parser('check').add_argument('--skip-audio', action='store_true',
+                                         help='Check catalog instead of local MP3s in a sparse checkout')
     serve = sub.add_parser('serve')
     serve.add_argument('--port', type=int, default=8787)
     serve.add_argument('--host', default='127.0.0.1')
@@ -253,7 +300,7 @@ def main():
     export.add_argument('--output', type=Path, default=ROOT / 'exports/subtitles')
     args = parser.parse_args()
     if args.command == 'check':
-        check()
+        check(args.skip_audio)
     elif args.command == 'catalog':
         catalog(args.output)
     elif args.command == 'sync-share-pages':
