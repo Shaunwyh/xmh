@@ -1,5 +1,5 @@
 import {showDialog} from './castle-dialogs.js?v=castle-38-player-footer';
-import {hasFilm, mountFilm} from './castle-film.js?v=stream-4';
+import {hasFilm, mountFilm} from './castle-film.js?v=warm-5';
 import {isRecentUpload, formatLibraryTimestamp, RECENT_UPLOAD_MS} from './castle-time.js?v=castle-19';
 
 (() => {
@@ -203,19 +203,23 @@ import {isRecentUpload, formatLibraryTimestamp, RECENT_UPLOAD_MS} from './castle
     position=Math.max(0,Math.min(duration(),Number(t)||0));if(ready()){pendingSeek=null;audio.currentTime=position;}else pendingSeek=position;
     updateProgress();refreshReader(position,true);film?.sync();persist();
   }
-  async function play() {
-    const requested=current.id;$('toast').hidden=true;
+  function prepareAudio() {
+    const requested=current.id;
     if(!audio.hasAttribute('src')){
       const restore=()=>{
         if(current.id!==requested)return;
         const resume=!audio.paused||film.isWaiting();
         pendingSeek=position=audio.readyState&&pendingSeek===null?audio.currentTime:playbackPosition();
-        audio.preload='auto';audio.src=current.audio;
+        audio.preload=resume?'auto':'metadata';audio.src=current.audio;
         if(resume)play();
       };
       if(!film?.loadSound(current,restore))audio.src=current.audio;
       audio.playbackRate=speed;
     }
+  }
+  async function play() {
+    const requested=current.id;$('toast').hidden=true;
+    if(!audio.hasAttribute('src'))prepareAudio();
     else if(audio.error){position=playbackPosition();pendingSeek=position;audio.load();}else if(audio.ended)seekTo(0);
     if (volume !== 1 || volumeGain) enableWebVolume();
     if(film?.startPlayback())return;
@@ -278,7 +282,11 @@ import {isRecentUpload, formatLibraryTimestamp, RECENT_UPLOAD_MS} from './castle
   function openPlayer(push=true) {
     if(!player.open){if(push&&!location.hash.startsWith('#listen='))history.pushState({castlePlayer:true},'',listenURL());showDialog(player);document.body.classList.add('player-open');}
     loadReader();
-    requestAnimationFrame(()=>refreshReader(playbackPosition(),true));
+    requestAnimationFrame(()=>{
+      refreshReader(playbackPosition(),true);
+      // Only the selected, visible story warms up. Home and the queue stay cold.
+      if(film?.warm())prepareAudio();
+    });
   }
   player.addEventListener('close',() => {
     if(!player.open){if(cueRequest)resetReader();showHome()}

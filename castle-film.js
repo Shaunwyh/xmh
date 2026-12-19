@@ -263,14 +263,25 @@ function narrationIndex(track){
   return parts;
 }
 
+function ahead(media,t){
+  const r=media.buffered;
+  for(let i=0;i<r.length;i++)if(r.start(i)<=t+.05&&r.end(i)>t)return r.end(i)-t;
+  return 0;
+}
+
 // Limit reads on both sides, leaving bandwidth for whichever track is behind.
 // Browsers without MediaSource keep using the ordinary seekable MP4.
-function streamFilm(video,audio,url,position,wanted,onFallback,track=null){
+function streamFilm(video,audio,url,position,wanted,onFallback,track,onData){
   const sound=Boolean(track),media=sound?audio:video,other=sound?video:audio;
   const type=sound?'audio/mpeg':'video/mp4; codecs="avc1.6400'+(url.includes('susu-film')?'1e':'1f')+'"';
-  if(!window.MediaSource?.isTypeSupported(type))return null;
+  // iPhone WebViews can expose ManagedMediaSource without MediaSource.
+  const Engine=[window.MediaSource,window.ManagedMediaSource].find(C=>C?.isTypeSupported?.(type));
+  if(!Engine)return null;
   if(sound&&!['moonlit-princess','susu-petal-earrings','good-dream'].includes(track.id))return null;
-  const source=new MediaSource(),objectURL=URL.createObjectURL(source);
+  const managed=Engine===window.ManagedMediaSource;
+  const hadRemoteFlag=media.hasAttribute('disableremoteplayback');
+  if(managed)media.setAttribute('disableremoteplayback','');
+  const source=new Engine(),objectURL=URL.createObjectURL(source);
   let buffer,parts,cursor=0,busy=false,closed=false,request;
   let first=true,deadline;
   function cancelObsolete(){
@@ -282,6 +293,8 @@ function streamFilm(video,audio,url,position,wanted,onFallback,track=null){
   function close(){
     closed=true;clearTimeout(deadline);request?.abort();
     media.removeEventListener('seeking',cancelObsolete);
+    source.removeEventListener('startstreaming',pump);
+    if(managed&&!hadRemoteFlag)media.removeAttribute('disableremoteplayback');
     for(const media of [video,audio])for(const event of events)media.removeEventListener(event,pump);
     media.removeEventListener('error',fallback);
     URL.revokeObjectURL(objectURL);
@@ -289,11 +302,6 @@ function streamFilm(video,audio,url,position,wanted,onFallback,track=null){
   function fallback(){
     if(closed)return;
     close();onFallback();
-  }
-  function ahead(media,t){
-    const r=media.buffered;
-    for(let i=0;i<r.length;i++)if(r.start(i)<=t+.05&&r.end(i)>t)return r.end(i)-t;
-    return 0;
   }
   function at(t){
     let lo=0,hi=parts.length-1;
@@ -367,7 +375,7 @@ function streamFilm(video,audio,url,position,wanted,onFallback,track=null){
     busy=true;
     try{
       first=false;
-      if(!parts)await read(384*1024,'high');
+      if(!parts)await read(position()>=2?32768:128*1024,'high');
       else{
         const t=position(),lead=ahead(media,t),next=at(t+lead+.001);
         if(cursor<parts[next].byte||cursor>=parts[next+1].byte){
@@ -392,14 +400,17 @@ function streamFilm(video,audio,url,position,wanted,onFallback,track=null){
         source.duration=track.duration;
       }
       buffer.addEventListener('error',fallback);
+      buffer.addEventListener('updateend',()=>{if(!closed)onData()});
       pump();
     }catch{fallback()}
   },{once:true});
   for(const media of [video,audio])for(const event of events)media.addEventListener(event,pump);
+  if(managed)source.addEventListener('startstreaming',pump);
   media.addEventListener('seeking',cancelObsolete);
   media.addEventListener('error',fallback);
+  media.preload='auto';
   media.src=objectURL;
-  return close;
+  return {close,pump};
 }
 
 // One video element follows the existing audio clock, including after a queue change.
@@ -521,29 +532,37 @@ export function mountFilm({player,audio,reader,position,duration,seekTo,play,tog
     }
   }
   let closeStream,closeSound;
+  const onData=()=>{if(holding&&!starting)sync()};
   function loadSound(track,restore){
     if(!visible())return false;
     closeSound=streamFilm(video,audio,track.audio,position,
       ()=>holding||!audio.paused||audio.seeking,
-      ()=>{closeSound=null;restore()},track);
+      ()=>{closeSound=null;restore()},track,onData);
     return Boolean(closeSound);
   }
   function releaseSound(){
-    closeSound?.();closeSound=null;
+    closeSound?.close();closeSound=null;
   }
-  function preload(){
+  function warm(){
+    if(!visible()||navigator.connection?.saveData||audio.hasAttribute('src'))return false;
+    preload(true);
+    audio.preload='metadata';
+    return true;
+  }
+  function preload(warming=false){
     if(video.hasAttribute('src'))return;
     showCover();
     video.muted=true;video.defaultMuted=true;video.playsInline=true;
-    video.preload='auto';
+    video.preload=warming?'metadata':'auto';
     const url=base+'scene.mp4?v=stream-4';
     const native=()=>{
       closeStream=null;
+      video.preload=holding||!audio.paused?'auto':'metadata';
       video.src=url;sync();
     };
     closeStream=streamFilm(video,audio,url,()=>dragging?.target??position(),
-      ()=>visible()&&(holding||!audio.paused||video.seeking),native);
-    if(!closeStream)video.src=url;
+      ()=>visible()&&(holding||!audio.paused||video.seeking),native,null,onData);
+    if(!closeStream){video.src=url;video.load()}
   }
   function preparePreview(){
     if(!overview || overview.hasAttribute('src'))return;
@@ -571,7 +590,7 @@ export function mountFilm({player,audio,reader,position,duration,seekTo,play,tog
     if(on){chapterPictures();reveal(true)} else if(active)requestAnimationFrame(()=>refreshReader(position(),true));
   }
   function useFilm(next){
-    closeStream?.();closeStream=null;
+    closeStream?.close();closeStream=null;
     clearTimeout(settle);
     video.pause();
     video.removeAttribute('src');
@@ -669,7 +688,7 @@ export function mountFilm({player,audio,reader,position,duration,seekTo,play,tog
   // freeze the master clock and align to that fixed position, never chase it.
   const playable=media=>media.readyState>=HTMLMediaElement.HAVE_FUTURE_DATA && !media.seeking;
   let holding=false, starting=false, attempt=0, monitor=0, frameRequest=0, lastFrame=null;
-  let launchTime=0;
+  let launchTime=0,runway=0;
   function setWaiting(on){
     if(holding===on)return;
     holding=on;
@@ -700,13 +719,18 @@ export function mountFilm({player,audio,reader,position,duration,seekTo,play,tog
     frameRequest=video.requestVideoFrameCallback(watchFrame);
   }
   function hold(){
+    // Avoid starting and stopping for every partial frame after an underrun.
+    // Only bounded streams expose append progress while paused.
+    const dry=monitor&&!audio.seeking&&!video.seeking&&(!playable(audio)||!playable(video));
+    runway=dry?1.25:(position()<.1 ? .45 : 0);
     stopVideo();
     audio.pause();
     // Limit narration read-ahead while the larger video is still opening.
     // Otherwise an eager MP3 download can starve the first MP4 range.
     video.preload='auto';
-    audio.preload=video.readyState===0?'metadata':'auto';
+    audio.preload=video.readyState===0&&!closeStream?'metadata':'auto';
     setWaiting(true);
+    closeStream?.pump();closeSound?.pump();
   }
   function fail(message){
     audio.pause();cancelWait();
@@ -719,7 +743,7 @@ export function mountFilm({player,audio,reader,position,duration,seekTo,play,tog
     starting=true;
     // Give the audio output device time to wake without letting the picture
     // run ahead. Switch to the chosen speed on the first audio clock tick.
-    video.playbackRate=.5;
+    video.playbackRate=window.ManagedMediaSource ? .25 : .5;
     // Wait for actual video playback, not just matching currentTime during a seek.
     video.play().then(()=>{
       if(token!==attempt)return;
@@ -748,7 +772,7 @@ export function mountFilm({player,audio,reader,position,duration,seekTo,play,tog
       // Prime both elements inside the tap for mobile playback permission.
       // Pause in the same task, before either media clock can advance.
       for(const media of [audio,video]){
-        if(!playable(media)){
+        if(!playable(media)||(media===audio&&!audio.played.length)){
           media.play().catch(()=>{});
           media.pause();
         }
@@ -805,8 +829,11 @@ export function mountFilm({player,audio,reader,position,duration,seekTo,play,tog
     if(video.readyState>=1&&audio.preload!=='auto')audio.preload='auto';
     // Paused WebViews can stop extending buffered ranges until playback
     // resumes. Use actual decoder readiness, not download percentages.
-    const soundReady=playable(audio)&&Math.abs(audio.currentTime-t)<.025;
-    const pictureReady=playable(video)&&aligned;
+    const goal=Math.max(0,Math.min(runway*audio.playbackRate,duration()-t-.08));
+    const soundReady=playable(audio)&&Math.abs(audio.currentTime-t)<.025&&
+      (!closeSound||!goal||ahead(audio,t)>=goal);
+    const pictureReady=playable(video)&&aligned&&
+      (!closeStream||!goal||ahead(video,t)>=goal);
     if(!soundReady||!pictureReady){
       const state=!soundReady&&!pictureReady?'正在缓冲音画':soundReady?'正在缓冲画面':'正在缓冲原声';
       stamp.textContent=state+' · '+clock(t);stamp.hidden=false;
@@ -916,5 +943,5 @@ export function mountFilm({player,audio,reader,position,duration,seekTo,play,tog
     e.preventDefault();e.stopPropagation();
   });
   screen.addEventListener('click',e=>{if(e.detail===0)togglePlay()});
-  return {setTrack,cancelWait,loadSound,releaseSound,ownsSound:()=>Boolean(closeSound),isWaiting:()=>holding,move(t){if(active&&!dragging)display(t)},sync,startPlayback,isDragging:()=>Boolean(dragging?.moved)};
+  return {setTrack,cancelWait,warm,loadSound,releaseSound,ownsSound:()=>Boolean(closeSound),isWaiting:()=>holding,move(t){if(active&&!dragging)display(t)},sync,startPlayback,isDragging:()=>Boolean(dragging?.moved)};
 }
